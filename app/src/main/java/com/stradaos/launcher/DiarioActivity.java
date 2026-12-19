@@ -181,7 +181,6 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         corpo.addView(esq, new LinearLayout.LayoutParams(0, -1, 1.15f));
         carro = new CarroView(this);
         carro.acento = acento;
-        carro.cor(Obd.prefs(this).getInt("corsario_cor_carro", CarroView.CHUMBO));
         carro.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { menuCarro(); return true; } });
         esq.addView(carro, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -206,7 +205,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         TextView mic = tv("🎤  FALAR ABASTECIMENTO", 22, Color.BLACK, true);
         mic.setGravity(Gravity.CENTER);
         GradientDrawable mg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{CarroView.clarear(acento, 0.25f), acento});
+            new int[]{clarear(acento, 0.25f), acento});
         mg.setCornerRadius(18 * u);
         mic.setBackground(mg);
         mic.setPadding(px(10), px(22), px(10), px(22));
@@ -481,22 +480,21 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
     }
 
     private void menuCarro() {
-        final int[] cores = {CarroView.CHUMBO, 0xFFB9BEC5, 0xFF1D1E21, 0xFFF2F2F0, 0xFF9E1B1B, 0xFF1F3F7A};
-        String[] nomes = {"Chumbo", "Prata", "Preto", "Branco", "Vermelho", "Azul", "Usar o desenho como foto de «Seu veículo»"};
-        new AlertDialog.Builder(this).setTitle("Seu carro").setItems(nomes, new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle("Seu carro")
+            .setItems(new String[]{"Usar o carro como foto de «Seu veículo»"}, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int w) {
-                if (w < cores.length) {
-                    Obd.prefs(DiarioActivity.this).edit().putInt("corsario_cor_carro", cores[w]).apply();
-                    carro.cor(cores[w]);
-                } else {
-                    try {
-                        CarPhoto.save(DiarioActivity.this, CarroView.foto(DiarioActivity.this, carro.cor(), acento));
-                        Obd.prefs(DiarioActivity.this).edit().putBoolean("corsario_foto_nova", true).apply();
-                        Toast.makeText(DiarioActivity.this, "Pronto: o desenho virou a foto do seu veículo", Toast.LENGTH_LONG).show();
-                    } catch (Throwable e) {
-                        Toast.makeText(DiarioActivity.this, "Não deu para salvar a foto", Toast.LENGTH_LONG).show();
-                    }
+                try {
+                    CarPhoto.save(DiarioActivity.this, CarroView.foto(DiarioActivity.this, acento));
+                    Obd.prefs(DiarioActivity.this).edit().putBoolean("corsario_foto_nova", true).apply();
+                    Toast.makeText(DiarioActivity.this, "Pronto: o carro virou a foto do seu veículo", Toast.LENGTH_LONG).show();
+                } catch (Throwable e) {
+                    Toast.makeText(DiarioActivity.this, "Não deu para salvar a foto", Toast.LENGTH_LONG).show();
                 }
             }}).show();
+    }
+
+    static int clarear(int c, float f) {
+        return Color.rgb(Color.red(c) + (int) ((255 - Color.red(c)) * f), Color.green(c) + (int) ((255 - Color.green(c)) * f),
+            Color.blue(c) + (int) ((255 - Color.blue(c)) * f));
     }
 }
