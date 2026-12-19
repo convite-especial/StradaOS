@@ -19,3 +19,6 @@ keystore.properties
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Corsário: a chave do fork fica no repositório (ver signing/LEIAME.txt)
+!signing/corsario.jks
