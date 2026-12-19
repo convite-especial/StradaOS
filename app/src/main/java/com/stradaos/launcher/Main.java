@@ -212,6 +212,7 @@ public class Main extends Activity {
             prefs.edit().putBoolean("corsario_foto_auto", true).apply();
             try { if (CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
         }
+        h.postDelayed(acharMapa, 3000);
         Mirage.init(this, prefs);
         Trial.refresh(this, false);              // 2.51: interruptor de la prueba de temas (prueba.json)
         if (Trial.theme(this) != null) h.postDelayed(trialTick, 15000);
@@ -708,6 +709,7 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_ACHAR_MAPA) { h.post(acharMapa); return; }
         if (req == ObdDialogs.REQ_BT_SCAN) {
             obdDialogs().onPermission(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
             return;
@@ -17325,6 +17327,33 @@ public class Main extends Activity {
                 useMapFile(f.getAbsolutePath(), f.getName());
             }})
             .setNegativeButton("Cancelar", null).show();
+    }
+
+    // Corsário: el mapa sin conexión bajado con otra instalación (la oficial) queda en Download/StradaOS; sin «map_file» se
+    // usa solo el más grande que haya ahí (pide el permiso de leer una sola vez).
+    static final int REQ_ACHAR_MAPA = 4377;
+    private final Runnable acharMapa = new Runnable() { public void run() {
+        if (prefs.getString("map_file", "").length() > 0 || Canal.PLAY) return;
+        if (SDK >= 23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            if (prefs.getBoolean("corsario_perm_mapa", false)) return;
+            prefs.edit().putBoolean("corsario_perm_mapa", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_ACHAR_MAPA);
+            return;
+        }
+        File best = null;
+        try {
+            File[] fs = MapDownload.folder(Main.this).listFiles();
+            if (fs != null) for (File f : fs) if (f.getName().toLowerCase().endsWith(".map") && (best == null || f.length() > best.length())) best = f;
+        } catch (Throwable ignored) { }
+        if (best != null && useMapFileQuiet(best.getAbsolutePath())) toast(I18n.t("Mapa sin conexión encontrado:") + " " + best.getName());
+    }};
+
+    private boolean useMapFileQuiet(String id) {
+        prefs.edit().putString("map_file", id).apply();
+        LiveMapView.loadFile(Main.this);
+        if (LiveMapView.fileMap == null) { prefs.edit().remove("map_file").apply(); LiveMapView.loadFile(Main.this); return false; }
+        LiveMapView.redrawAll();
+        return true;
     }
 
     /** Pone ese .map (ruta o, en la versión Play, content://…) como mapa sin conexión; false si no sirve. */

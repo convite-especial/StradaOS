@@ -2449,3 +2449,4 @@ Línea K · KWP2000 lento (5 baudios)	Linha K · KWP2000 lento (5 baud)
 Línea K · KWP2000 rápido	Linha K · KWP2000 rápido
 Diario de bordo	Diário de Bordo
 Abastecimientos por voz, km/L, autonomía y si conviene el etanol	Abastecimentos por voz, km/L, autonomia e se compensa o etanol
+Mapa sin conexión encontrado:	Mapa offline encontrado:
