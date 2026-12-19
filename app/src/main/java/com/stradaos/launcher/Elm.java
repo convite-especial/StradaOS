@@ -46,6 +46,16 @@ public class Elm {
     String version = "";
     /** Protocolo forzado desde Ajustes: «auto» o el número de ATSP (6 = CAN 11 bits/500 kbps). */
     private String protocolPref = "auto";
+    /** Corsário: línea K que respondió cuando el automático no la encontró (null = no hizo falta buscar). */
+    volatile String found;
+
+    /** Respuesta cruda acortada para el registro de la conexión. */
+    static String shortRaw(String r) {
+        if (r == null) return "(nada)";
+        r = r.replace("\r", " ").replace("\n", " ").trim();
+        if (r.length() == 0) return "(vacío)";
+        return r.length() > 60 ? r.substring(0, 60) + "…" : r;
+    }
     /** PIDs del modo 01 que el auto dice tener (bit i = PID i). */
     private final boolean[] supported = new boolean[0xE1];
     /** Cuántos computadores dicen tener cada PID (en el Sorento, el 01, 30 y 31 los tienen el motor y la caja). */
@@ -296,17 +306,34 @@ public class Elm {
         cmd("ATH0", 1500);                    // sin encabezados
         cmd("ATAT1", 1500);                   // tiempos de espera adaptativos
         // protocolo automático o forzado (Kia Sorento 2010: ATSP6 = CAN 11 bits/500 kbps)
-        String sp = "6".equals(protocolPref) ? "ATSP6" : "7".equals(protocolPref) ? "ATSP7"
-            : "8".equals(protocolPref) ? "ATSP8" : "9".equals(protocolPref) ? "ATSP9" : "ATSP0";
+        // Corsário: además de CAN, las líneas K de los autos 2000-2010 (3 = ISO 9141-2, 4 = KWP 5 baudios, 5 = KWP rápido)
+        String sp = protocolPref.matches("[3-9]") ? "ATSP" + protocolPref : "ATSP0";
         cmd(sp, 1500);
         // la primera consulta busca el protocolo del auto (puede tardar varios segundos)
         step = "0100";
         String r = cmd("0100", 15000);
-        if (r.contains("UNABLETOCONNECT") || r.contains("NODATA") || r.contains("ERROR"))
+        Obd.log("0100 (" + sp + "): " + shortRaw(r));
+        // Corsário (Corsa 2009, ELM327 v2.1 clon): con ATSP0 el clon a veces no encuentra la línea K y devuelve vacío
+        // o basura; antes eso pasaba como «conectado» y nunca había datos («Aguardando o carro»). Ahora solo vale si
+        // de verdad llegó «4100»; si no, en automático se prueban una por una las líneas K, de la más común a la menos.
+        if (!r.contains("4100") && "ATSP0".equals(sp)) {
+            String ok = null;
+            for (String k : new String[] {"5", "4", "3"}) {
+                step = "0100 ATSP" + k;
+                cmd("ATPC", 1500);            // cierra el intento anterior
+                cmd("ATSP" + k, 1500);
+                r = cmd("0100", 15000);
+                Obd.log("0100 (ATSP" + k + "): " + shortRaw(r));
+                if (r.contains("4100")) { ok = k; break; }
+            }
+            if (ok != null) found = ok;
+        }
+        if (!r.contains("4100"))
             throw new IOException("El escáner no logra hablar con el auto. ¿Está el contacto puesto?");
         String dp = cmd("ATDPN", 1500).replace("A", "");
         can = dp.length() > 0 && dp.charAt(0) >= '6' && dp.charAt(0) <= '9';
         protocol = cmd("ATDP", 1500);
+        Obd.log("protocolo: " + shortRaw(protocol) + " (ATDPN " + dp + ")");
         java.util.Arrays.fill(supported, false);
         java.util.Arrays.fill(responders, 0);
         readSupported(r, 0x00);

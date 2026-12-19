@@ -2444,3 +2444,6 @@ Música del celular	Música do celular
 Ojo: Waze, Google Maps u otra app se abren en una ventana en el espacio libre junto al panel, no a pantalla completa debajo del vidrio como el mapa de StradaOS. Necesita Android 9 o más nuevo con ventanas libres.	Atenção: Waze, Google Maps ou outro app abrem numa janela no espaço livre ao lado do painel, não em tela cheia por baixo do vidro como o mapa do StradaOS. Precisa de Android 9 ou mais novo com janelas livres.
 Probando la clave	Tentando a senha
 Emparejando… StradaOS manda la clave 1234 (y si no sirve, 0000)	Pareando… o StradaOS envia a senha 1234 (e, se não der, 0000)
+Línea K · ISO 9141-2	Linha K · ISO 9141-2
+Línea K · KWP2000 lento (5 baudios)	Linha K · KWP2000 lento (5 baud)
+Línea K · KWP2000 rápido	Linha K · KWP2000 rápido

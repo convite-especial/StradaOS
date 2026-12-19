@@ -591,6 +591,8 @@ public class Obd {
                 if (!alive(g)) break;       // se conectó tarde: ya hay otro ciclo
                 adapterInfo = elm.version + " · " + elm.protocol;
                 log("conectado: " + adapterInfo);
+                // Corsário: si el automático no encontró la línea K y una forzada sí, se guarda para conectar directo la próxima vez
+                if (elm.found != null) { prefs(app).edit().putString("obd_protocol", elm.found).apply(); log("protocolo guardado: ATSP" + elm.found); }
                 addrNow = addr;
                 groupFails = 0;
                 groupTimeouts = 0;

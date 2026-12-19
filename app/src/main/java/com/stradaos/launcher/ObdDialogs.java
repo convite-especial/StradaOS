@@ -459,6 +459,9 @@ class ObdDialogs {
     // ───────────────────────── motor y protocolo ─────────────────────────
 
     static String protocolName(String p) {
+        if ("3".equals(p)) return I18n.t("Línea K · ISO 9141-2");
+        if ("4".equals(p)) return I18n.t("Línea K · KWP2000 lento (5 baudios)");
+        if ("5".equals(p)) return I18n.t("Línea K · KWP2000 rápido");
         if ("6".equals(p)) return I18n.t("CAN 11 bits · 500 kbps");
         if ("7".equals(p)) return I18n.t("CAN 29 bits · 500 kbps");
         if ("8".equals(p)) return I18n.t("CAN 11 bits · 250 kbps");
@@ -480,7 +483,7 @@ class ObdDialogs {
     }
 
     void pickProtocol() {
-        final String[] keys = {"auto", "6", "7", "8", "9"};
+        final String[] keys = {"auto", "5", "4", "3", "6", "7", "8", "9"};
         String[] labels = new String[keys.length];
         int cur = 0;
         String v = prefs.getString("obd_protocol", "auto");
