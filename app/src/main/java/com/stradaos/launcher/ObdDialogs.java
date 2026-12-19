@@ -139,6 +139,9 @@ class ObdDialogs {
     }
 
     void choose(String addr, String name) {
+        // Corsário: el consumo promedio del «carro simulado» quedaba guardado y aparecía como si fuera del auto de verdad
+        // (7,6 L/100 km en un Corsa que no entrega datos de consumo). Al cambiar de escáner, el viaje empieza de cero.
+        if (!addr.equals(prefs.getString("obd_addr", ""))) Obd.tripReset(a);
         prefs.edit().putString("obd_addr", addr).putString("obd_name", name).putBoolean("obd_on", true).apply();
         if (Obd.running()) ObdService.stop(a);
         ObdService.start(a);
