@@ -207,6 +207,11 @@ public class Main extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         I18n.init(this, prefs);
+        // Corsário: sin foto propia, el Corsa (una sola vez: si después la borra o la cambia, queda lo que elija)
+        if (!prefs.getBoolean("corsario_foto_auto", false)) {
+            prefs.edit().putBoolean("corsario_foto_auto", true).apply();
+            try { if (CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
+        }
         Mirage.init(this, prefs);
         Trial.refresh(this, false);              // 2.51: interruptor de la prueba de temas (prueba.json)
         if (Trial.theme(this) != null) h.postDelayed(trialTick, 15000);
