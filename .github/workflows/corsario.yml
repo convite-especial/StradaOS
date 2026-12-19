@@ -1,0 +1,55 @@
+name: Corsário (APK)
+
+# Compila o StradaOS Corsário a cada envio na branch corsario e publica o APK
+# no Release «corsario» (sempre o mais novo), pronto pra baixar e passar pro pendrive.
+on:
+  push:
+    branches: [ corsario ]
+    paths-ignore: [ '**.md', 'docs/**', 'site/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: corsario
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar
+        env:
+          # Chave só deste fork (ver signing/LEIAME.txt): cada versão nova instala por cima da anterior.
+          STRADAOS_KEYSTORE: ${{ github.workspace }}/signing/corsario.jks
+          STRADAOS_KEYSTORE_PASSWORD: corsario
+          STRADAOS_KEY_ALIAS: corsario
+          STRADAOS_KEY_PASSWORD: corsario
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Renomear
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" StradaOS-Corsario.apk
+          ls -la StradaOS-Corsario.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StradaOS-Corsario
+          path: StradaOS-Corsario.apk
+      - name: Publicar no Release «corsario»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Build automático da branch corsario ($(git rev-parse --short HEAD)). Instala junto do StradaOS oficial."
+          if gh release view corsario >/dev/null 2>&1; then
+            gh release upload corsario StradaOS-Corsario.apk --clobber
+            gh release edit corsario --notes "$NOTES"
+          else
+            gh release create corsario StradaOS-Corsario.apk --prerelease --title "StradaOS Corsário" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

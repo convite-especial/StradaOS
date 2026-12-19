@@ -32,14 +32,15 @@ android {
     compileSdk play ? 36 : 35
 
     defaultConfig {
-        applicationId 'com.stradaos.launcher'
+        // Corsário: paquete propio, así se instala junto al StradaOS oficial (y usa el mismo mapa de Download/StradaOS).
+        applicationId 'com.stradaos.launcher.corsario'
         // Android 4.1+: el objetivo del proyecto es revivir pantallas de carro antiguas.
         minSdk play ? 23 : 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas (Play exige 36).
         targetSdk play ? 36 : 28
         versionCode 93
         versionName '2.54.1'
-        manifestPlaceholders = [appLabel: 'StradaOS']
+        manifestPlaceholders = [appLabel: 'StradaOS Corsário']
     }
 
     signingConfigs {

@@ -1,0 +1,8 @@
+Chave de assinatura do StradaOS Corsário (só deste fork).
+
+Ela fica no repositório de propósito, pra o GitHub Actions gerar sempre APKs com a
+mesma assinatura sem precisar configurar segredos: assim cada versão nova instala
+por cima da anterior. Não é a chave do StradaOS oficial (essa só o autor tem).
+
+Por isso: instale o StradaOS Corsário só a partir do Release «corsario» deste
+repositório, nunca de um APK recebido por outro lugar.
