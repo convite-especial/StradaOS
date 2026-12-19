@@ -112,6 +112,7 @@ final class CarroView extends View {
 
         if (corpo == null || rodas == null) return;
         int quadro = ((int) (giro / 45f)) & 7;
+        p.setShader(null); p.setMaskFilter(null); p.setColor(0xFF000000);   // opaco: el color de la sombra dejaba el auto al 60 %
         c.drawBitmap(rodas[quadro], RODA_X, RODA_Y, p);
         c.drawBitmap(corpo, 0, 0, p);
 

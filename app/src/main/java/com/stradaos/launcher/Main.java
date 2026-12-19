@@ -208,9 +208,11 @@ public class Main extends Activity {
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         I18n.init(this, prefs);
         // Corsário: sin foto propia, el Corsa (una sola vez: si después la borra o la cambia, queda lo que elija)
-        if (!prefs.getBoolean("corsario_foto_auto", false)) {
-            prefs.edit().putBoolean("corsario_foto_auto", true).apply();
-            try { if (CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
+        // (v2: la primera salió transparente; si la puso StradaOS, se rehace)
+        if (!prefs.getBoolean("corsario_foto_auto2", false)) {
+            boolean nossa = prefs.getBoolean("corsario_foto_auto", false);
+            prefs.edit().putBoolean("corsario_foto_auto", true).putBoolean("corsario_foto_auto2", true).apply();
+            try { if (nossa || CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
         }
         h.postDelayed(acharMapa, 3000);
         Mirage.init(this, prefs);
