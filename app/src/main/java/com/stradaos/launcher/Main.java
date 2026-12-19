@@ -208,10 +208,10 @@ public class Main extends Activity {
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         I18n.init(this, prefs);
         // Corsário: sin foto propia, el Corsa (una sola vez: si después la borra o la cambia, queda lo que elija)
-        // (v2: la primera salió transparente; si la puso StradaOS, se rehace)
-        if (!prefs.getBoolean("corsario_foto_auto2", false)) {
+        // (se rehace cuando cambia el dibujo, si la foto la había puesto StradaOS)
+        if (prefs.getInt("corsario_foto_v", 0) < CORSA_FOTO_V) {
             boolean nossa = prefs.getBoolean("corsario_foto_auto", false);
-            prefs.edit().putBoolean("corsario_foto_auto", true).putBoolean("corsario_foto_auto2", true).apply();
+            prefs.edit().putBoolean("corsario_foto_auto", true).putInt("corsario_foto_v", CORSA_FOTO_V).apply();
             try { if (nossa || CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
         }
         h.postDelayed(acharMapa, 3000);
@@ -527,6 +527,8 @@ public class Main extends Activity {
         h.removeCallbacks(aaWait);
         try { if (mediaWatcher != null) mediaWatcher.stop(); } catch (Throwable ignored) { }
         try { if (hcn != null) hcn.stop(); } catch (Throwable ignored) { }
+        try { lm.removeUpdates(postoListener); } catch (Throwable ignored) { }
+        postoOn = false;
         try { lm.removeUpdates(odoListener); } catch (Throwable ignored) { }
         odoRunning = false;
         if (odoPending > 0) prefs.edit().putFloat("odo_gps_m", prefs.getFloat("odo_gps_m", 0) + odoPending).apply();
@@ -2529,8 +2531,20 @@ public class Main extends Activity {
         if (m > 0 && odoNeeded()) odoAdd((float) m);
     }
 
+    // Corsário: ¿paró en una gasolinera? (Posto). Escucha el GPS aunque no se mueva (el odómetro pide 10 m).
+    private boolean postoOn;
+    private final LocationListener postoListener = new LocationListener() {
+        public void onLocationChanged(Location l) { try { if (validLoc(l)) Posto.passo(Main.this, l); } catch (Throwable ignored) { } }
+        public void onStatusChanged(String p, int st, Bundle e) { }
+        public void onProviderEnabled(String p) { }
+        public void onProviderDisabled(String p) { }
+    };
+
     /** Solo escucha el GPS en segundo plano si el recordatorio está activo. */
     private void startOdo() {
+        if (!postoOn) {
+            try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000, 0, postoListener); postoOn = true; } catch (Throwable ignored) { }
+        }
         boolean want = odoNeeded();
         if (want == odoRunning) return;
         try {
@@ -2907,6 +2921,7 @@ public class Main extends Activity {
     /** El odómetro estimado se necesita para el aceite o para alguna tarea por kilómetros. */
     private boolean odoNeeded() {
         if (oilOn()) return true;
+        if (prefs.contains("odo_base_km")) return true;   // Corsário: el Diario de bordo usa el kilometraje
         for (org.json.JSONObject o : maint()) if (o.optDouble("km", 0) > 0) return true;
         return false;
     }
@@ -16211,6 +16226,11 @@ public class Main extends Activity {
         row(di, "Diario de bordo", "Abastecimientos por voz, km/L, autonomía y si conviene el etanol", null, new Runnable() { public void run() {
             try { startActivity(new Intent(Main.this, DiarioActivity.class)); } catch (Throwable e) { toast("No se pudo abrir la app"); }
         }});
+        toggle(di, "Preguntar en la gasolinera", "Si el auto se queda más de 2 minutos en una gasolinera del mapa sin conexión, al salir pregunta cuánto cargaste",
+            Posto.ligado(prefs), new IntCb() { public void on(int i) { prefs.edit().putBoolean("posto_auto", i == 1).apply(); showSettings(settingsCat); }});
+        row(di, "Probar la pregunta", "Hace la pregunta ahora, como al salir de una gasolinera", null, new Runnable() { public void run() {
+            Posto.perguntar(Main.this, "Teste");
+        }});
         LinearLayout mt = section(body, "Mantenimientos");
         row(mt, "Aceite, filtros, SOAT y más", "Ahora están en su propia sección", null, new Runnable() { public void run() { showSettings(C_MAINT); } });
     }
@@ -17334,6 +17354,7 @@ public class Main extends Activity {
     // Corsário: el mapa sin conexión bajado con otra instalación (la oficial) queda en Download/StradaOS; sin «map_file» se
     // usa solo el más grande que haya ahí (pide el permiso de leer una sola vez).
     static final int REQ_ACHAR_MAPA = 4377;
+    static final int CORSA_FOTO_V = 3;
     private final Runnable acharMapa = new Runnable() { public void run() {
         if (prefs.getString("map_file", "").length() > 0 || Canal.PLAY) return;
         if (SDK >= 23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {

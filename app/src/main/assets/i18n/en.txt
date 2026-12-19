@@ -2451,3 +2451,7 @@ Línea K · KWP2000 rápido	K-line · KWP2000 fast
 Diario de bordo	Logbook
 Abastecimientos por voz, km/L, autonomía y si conviene el etanol	Fuel-ups by voice, km/L, range and whether ethanol pays off
 Mapa sin conexión encontrado:	Offline map found:
+Preguntar en la gasolinera	Ask at the gas station
+Si el auto se queda más de 2 minutos en una gasolinera del mapa sin conexión, al salir pregunta cuánto cargaste	If the car stays over 2 minutes at a gas station on the offline map, it asks how much you filled up when you leave
+Probar la pregunta	Try the question
+Hace la pregunta ahora, como al salir de una gasolinera	Asks now, as when leaving a gas station

@@ -59,6 +59,9 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
     private final Handler h = new Handler();
     /** El que se está completando (pendiente o nuevo). */
     private Diario.Entrada atual;
+    /** Abierto solo por el aviso de la gasolinera: al terminar se cierra y vuelve a lo de antes (Android Auto, mapa). */
+    private boolean daPergunta;
+    private String posto;
 
     static int acento(Context c) { return Obd.prefs(c).getInt("corsario_acento", 0xFFFF8A1F); }
 
@@ -72,8 +75,28 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         acento = acento(this);
         tts = new TextToSpeech(this, this);
         build();
-        if (getIntent() != null && getIntent().getBooleanExtra("perguntar", false))
+        lerPergunta(getIntent());
+        if (daPergunta)
             h.postDelayed(new Runnable() { public void run() { falar("Abasteceu? Quanto?"); h.postDelayed(new Runnable() { public void run() { ouvir(); } }, 1800); } }, 600);
+    }
+
+    private void lerPergunta(Intent i) {
+        daPergunta = i != null && i.getBooleanExtra("perguntar", false);
+        posto = i != null ? i.getStringExtra("posto") : null;
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        lerPergunta(i);
+        if (daPergunta) h.postDelayed(new Runnable() { public void run() { falar("Abasteceu? Quanto?"); h.postDelayed(new Runnable() { public void run() { ouvir(); } }, 1800); } }, 400);
+    }
+
+    /** Tras contestar al aviso de la gasolinera, se cierra solo. */
+    private void fimPergunta() {
+        if (!daPergunta) return;
+        daPergunta = false;
+        h.postDelayed(new Runnable() { public void run() { finish(); } }, 6000);
     }
 
     @Override public void onInit(int status) {
@@ -292,7 +315,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
             r.setOrientation(LinearLayout.VERTICAL);
             r.setBackground(painel(PANEL, x.pendente ? 0xFFFFB238 : EDGE, 12));
             r.setPadding(px(14), px(8), px(14), px(8));
-            String l1 = data(x.quando) + (x.combustivel != null ? " · " + x.combustivel : "") + (x.cheio ? " · tanque cheio" : "")
+            String l1 = data(x.quando) + (x.posto != null && x.posto.length() > 0 ? " · " + x.posto : "") + (x.combustivel != null ? " · " + x.combustivel : "") + (x.cheio ? " · tanque cheio" : "")
                 + (x.pendente ? " · PENDENTE" : "");
             r.addView(tv(l1, 14, x.pendente ? 0xFFFFB238 : GOLD, true));
             String l2 = (Double.isNaN(x.valor) ? "" : Fala.reais(x.valor) + "   ")
@@ -340,6 +363,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
     private void semVoz() {
         guardarPendente();
         Toast.makeText(this, "Sem reconhecimento de voz agora: ficou pendente. Pode digitar ou falar depois.", Toast.LENGTH_LONG).show();
+        if (daPergunta) { falar("Ficou anotado como pendente. Depois você me fala o valor."); fimPergunta(); atualizar(); return; }
         digitar();
     }
 
@@ -350,6 +374,8 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         if (res != RESULT_OK || r == null || r.isEmpty()) {
             // sin internet el reconocedor de Google suele fallar aquí
             guardarPendente();
+            if (daPergunta) falar("Ficou anotado como pendente. Depois você me fala o valor.");
+            fimPergunta();
             atualizar();
             return;
         }
@@ -370,18 +396,21 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
             if (atual != null && atual.pendente) Diario.apagar(this, atual);
             falar("Tudo bem.");
             atual = null; atualizar();
+            fimPergunta();
             return;
         }
         if (!a.util()) {
             guardarPendente();
-            falar("Não entendi o valor. Toque no microfone e fale de novo, por exemplo: cem reais, a seis e vinte.");
+            falar("Não entendi o valor. Ficou pendente: toque no microfone e fale de novo, por exemplo: cem reais, a seis e vinte.");
             atualizar();
+            fimPergunta();
             return;
         }
         boolean novo = atual == null;
         Diario.Entrada e = novo ? Diario.nova(this) : atual;
         Diario.Entrada velha = atual;
         e.aplicar(a);
+        if (e.posto == null && posto != null && posto.length() > 0) e.posto = posto;
         if (e.combustivel == null) e.combustivel = Diario.ultimoCombustivel(this);
         if (novo) Diario.adicionar(this, e); else Diario.substituir(this, velha, e);
         atual = null;
@@ -391,6 +420,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         falar(fala);
         Toast.makeText(this, fala, Toast.LENGTH_LONG).show();
         atualizar();
+        fimPergunta();
     }
 
     private void guardarPendente() {
@@ -399,6 +429,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         if (p != null && System.currentTimeMillis() - p.quando < 3600000L) { atual = p; return; }
         Diario.Entrada e = Diario.nova(this);
         e.pendente = true;
+        if (posto != null && posto.length() > 0) e.posto = posto;
         Diario.adicionar(this, e);
         atual = e;
     }

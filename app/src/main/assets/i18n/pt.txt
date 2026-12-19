@@ -2450,3 +2450,7 @@ Línea K · KWP2000 rápido	Linha K · KWP2000 rápido
 Diario de bordo	Diário de Bordo
 Abastecimientos por voz, km/L, autonomía y si conviene el etanol	Abastecimentos por voz, km/L, autonomia e se compensa o etanol
 Mapa sin conexión encontrado:	Mapa offline encontrado:
+Preguntar en la gasolinera	Perguntar no posto
+Si el auto se queda más de 2 minutos en una gasolinera del mapa sin conexión, al salir pregunta cuánto cargaste	Se o carro ficar mais de 2 minutos num posto do mapa offline, ao sair pergunta quanto você abasteceu
+Probar la pregunta	Testar a pergunta
+Hace la pregunta ahora, como al salir de una gasolinera	Faz a pergunta agora, como ao sair de um posto
