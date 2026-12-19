@@ -2448,3 +2448,5 @@ Emparejando… StradaOS manda la clave 1234 (y si no sirve, 0000)	Pairing… Str
 Línea K · ISO 9141-2	K-line · ISO 9141-2
 Línea K · KWP2000 lento (5 baudios)	K-line · KWP2000 slow (5 baud)
 Línea K · KWP2000 rápido	K-line · KWP2000 fast
+Diario de bordo	Logbook
+Abastecimientos por voz, km/L, autonomía y si conviene el etanol	Fuel-ups by voice, km/L, range and whether ethanol pays off

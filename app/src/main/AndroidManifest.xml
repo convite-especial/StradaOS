@@ -70,6 +70,16 @@
         <activity android:name="com.stradaos.launcher.ObdActivity" android:label="@string/obd_label"
             android:excludeFromRecents="true" android:screenOrientation="unspecified"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"/>
+        <!-- Corsário: Diario de bordo (aparece en el cajón de apps para ponerlo en la barra) -->
+        <activity android:name="com.stradaos.launcher.DiarioActivity" android:label="Diário de Bordo"
+            android:exported="true" android:launchMode="singleTask" android:taskAffinity="com.stradaos.launcher.diario"
+            android:screenOrientation="unspecified"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
         <service android:name="com.stradaos.launcher.ObdService" android:exported="false"/>
         <!-- 2.49 (#127, #128): la música USB de las pantallas FYT (com.syu.music) avisa al launcher por este servicio -->
         <service android:name="com.stradaos.launcher.FytMusicService" android:exported="true">

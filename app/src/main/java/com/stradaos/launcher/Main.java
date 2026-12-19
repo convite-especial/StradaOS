@@ -531,6 +531,10 @@ public class Main extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefs != null && prefs.getBoolean("corsario_foto_nova", false)) {   // Corsário: el auto dibujado del Diario
+            prefs.edit().remove("corsario_foto_nova").apply();
+            h.post(new Runnable() { public void run() { rebuild(); } });
+        }
         if (Trial.theme(this) != null) { h.removeCallbacks(trialTick); h.post(trialTick); }   // 2.51
         trialPollNow();   // 2.51: volvió del navegador o del celular con la prueba pedida
         resumed = true;
@@ -16193,6 +16197,11 @@ public class Main extends Activity {
             row(ob, "Abrir el panel del vehículo", "También con la pestaña del borde o con un botón de la barra", null,
                 new Runnable() { public void run() { openVehiclePanel(); } });
         }
+        // Corsário: Diario de bordo (abastecimientos por voz, consumo, autonomía)
+        LinearLayout di = section(body, "Diario de bordo");
+        row(di, "Diario de bordo", "Abastecimientos por voz, km/L, autonomía y si conviene el etanol", null, new Runnable() { public void run() {
+            try { startActivity(new Intent(Main.this, DiarioActivity.class)); } catch (Throwable e) { toast("No se pudo abrir la app"); }
+        }});
         LinearLayout mt = section(body, "Mantenimientos");
         row(mt, "Aceite, filtros, SOAT y más", "Ahora están en su propia sección", null, new Runnable() { public void run() { showSettings(C_MAINT); } });
     }
@@ -18461,7 +18470,7 @@ public class Main extends Activity {
         i.addCategory(Intent.CATEGORY_LAUNCHER);
         final PackageManager pm = getPackageManager();
         for (ResolveInfo r : pm.queryIntentActivities(i, 0)) {
-            if (!getPackageName().equals(r.activityInfo.packageName)) apps.add(r);
+            if (!getPackageName().equals(r.activityInfo.packageName) || r.activityInfo.name.endsWith(".DiarioActivity")) apps.add(r);
         }
         final HashMap<ResolveInfo, String> labels = new HashMap<ResolveInfo, String>();
         for (ResolveInfo r : apps) labels.put(r, nameOf(r));
