@@ -2443,3 +2443,5 @@ Avisos de Z-Link / NowaLink: {}	Z-Link / NowaLink events: {}
 Bluetooth NWD (com.bt): {}	NWD Bluetooth (com.bt): {}
 Música del celular	Music from the phone
 Ojo: Waze, Google Maps u otra app se abren en una ventana en el espacio libre junto al panel, no a pantalla completa debajo del vidrio como el mapa de StradaOS. Necesita Android 9 o más nuevo con ventanas libres.	Note: Waze, Google Maps or another app opens in a window in the free space next to the panel, not full screen under the glass like the StradaOS map. Requires Android 9 or newer with free-form windows.
+Probando la clave	Trying PIN
+Emparejando… StradaOS manda la clave 1234 (y si no sirve, 0000)	Pairing… StradaOS sends PIN 1234 (and 0000 if that fails)

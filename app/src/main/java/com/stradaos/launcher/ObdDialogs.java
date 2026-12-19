@@ -151,6 +151,23 @@ class ObdDialogs {
     private AlertDialog btDlg;
     private final List<BluetoothDevice> found = new ArrayList<BluetoothDevice>();
     private BluetoothDevice pairing;
+    /**
+     * Corsário: claves que se mandan solas al emparejar. Muchas pantallas esconden la ventana de Android donde se escribe
+     * la clave (Ajustes de Bluetooth recortados), así que el escáner nunca se emparejaba. Se prueba 1234 y después 0000.
+     */
+    private static final String[] PINS = {"1234", "0000"};
+    private int pinTry;
+    private static final String ACTION_PAIRING_REQUEST = "android.bluetooth.device.action.PAIRING_REQUEST";
+
+    /** Manda la clave al equipo que pide emparejarse (setPin es de API 19: por reflexión para Android 4.1). */
+    private static boolean sendPin(BluetoothDevice d, String pin) {
+        try { return (Boolean) d.getClass().getMethod("setPin", byte[].class).invoke(d, (Object) pin.getBytes("UTF-8")); }
+        catch (Throwable e) { return false; }
+    }
+
+    private static boolean bond(BluetoothDevice d) {
+        try { return (Boolean) d.getClass().getMethod("createBond").invoke(d); } catch (Throwable e) { return false; }
+    }
 
     void discover() {
         final BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
@@ -176,6 +193,15 @@ class ObdDialogs {
                 showFound(false);
             } else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(act)) {
                 showFound(true);
+            } else if (ACTION_PAIRING_REQUEST.equals(act) && d != null && pairing != null && d.getAddress().equals(pairing.getAddress())) {
+                // 0 = clave (PIN), 7 = clave de 16 dígitos: se manda sola. 2/3 = solo confirmar: se intenta (algunas pantallas lo dejan).
+                int variant = i.getIntExtra("android.bluetooth.device.extra.PAIRING_VARIANT", -1);
+                boolean ok = false;
+                if (variant == 0 || variant == 7) ok = sendPin(d, PINS[Math.min(pinTry, PINS.length - 1)]);
+                else if (variant == 2 || variant == 3) {
+                    try { ok = (Boolean) d.getClass().getMethod("setPairingConfirmation", boolean.class).invoke(d, true); } catch (Throwable ignored) { }
+                }
+                if (ok && isOrderedBroadcast()) try { abortBroadcast(); } catch (Throwable ignored) { }
             } else if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(act) && d != null && pairing != null && d.getAddress().equals(pairing.getAddress())) {
                 if (d.getBondState() == BluetoothDevice.BOND_BONDED) {
                     toast(I18n.t("Emparejado") + ": " + name(d));
@@ -183,14 +209,26 @@ class ObdDialogs {
                     stopDiscovery();
                     choose("bt:" + d.getAddress(), name(d));
                 } else if (d.getBondState() == BluetoothDevice.BOND_NONE) {
-                    pairing = null;
-                    toast("No se pudo emparejar. Prueba con la clave 1234 o 0000.");
+                    if (pinTry + 1 < PINS.length) {
+                        // La primera clave no sirvió: se prueba la siguiente sin que el usuario toque nada.
+                        pinTry++;
+                        toast(I18n.t("Probando la clave") + " " + PINS[pinTry] + "…");
+                        final BluetoothDevice again = d;
+                        new android.os.Handler().postDelayed(new Runnable() { public void run() {
+                            if (pairing != null && !bond(again)) { pairing = null; toast("No se pudo emparejar. Prueba con la clave 1234 o 0000."); }
+                        }}, 1200);
+                    } else {
+                        pairing = null;
+                        toast("No se pudo emparejar. Prueba con la clave 1234 o 0000.");
+                    }
                 }
             }
         }};
         android.content.IntentFilter f = new android.content.IntentFilter(BluetoothDevice.ACTION_FOUND);
         f.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
         f.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+        f.addAction(ACTION_PAIRING_REQUEST);
+        f.setPriority(999);   // antes que la ventana de Android, para mandar la clave sin que aparezca
         a.registerReceiver(btRx, f);
         ad.startDiscovery();
         showFound(false);
@@ -227,10 +265,10 @@ class ObdDialogs {
             BluetoothDevice dev = list.get(w);
             if (dev.getBondState() == BluetoothDevice.BOND_BONDED) { stopDiscovery(); choose("bt:" + dev.getAddress(), name(dev)); return; }
             pairing = dev;
+            pinTry = 0;
             try { BluetoothAdapter.getDefaultAdapter().cancelDiscovery(); } catch (Throwable ignored) { }
-            boolean ok = false;
-            try { ok = (Boolean) dev.getClass().getMethod("createBond").invoke(dev); } catch (Throwable ignored) { }   // API 19 (en 4.x por reflexión)
-            if (ok) toast("Emparejando… si pide clave, escribe 1234 o 0000");
+            boolean ok = bond(dev);   // API 19 (en 4.x por reflexión)
+            if (ok) toast("Emparejando… StradaOS manda la clave 1234 (y si no sirve, 0000)");
             else {
                 pairing = null;
                 toast("Emparéjalo en los ajustes de Bluetooth del equipo");
