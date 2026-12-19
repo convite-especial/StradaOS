@@ -38,8 +38,11 @@ android {
         minSdk play ? 23 : 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas (Play exige 36).
         targetSdk play ? 36 : 28
-        versionCode 93
-        versionName '2.54.1'
+        // Corsário: cada compilación del GitHub suma un número al final (2.54.1.7…), así el aviso de «Nueva versión» de
+        // StradaOS la encuentra y la instala por internet. versionCode = el de la versión oficial × 1000 + ese número.
+        def corsarioBuild = (System.getenv('CORSARIO_BUILD') ?: '0').toInteger()
+        versionCode 93 * 1000 + corsarioBuild
+        versionName '2.54.1' + (corsarioBuild > 0 ? '.' + corsarioBuild : '')
         manifestPlaceholders = [appLabel: 'StradaOS Corsário']
     }
 

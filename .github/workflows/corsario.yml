@@ -27,6 +27,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar
         env:
+          CORSARIO_BUILD: ${{ github.run_number }}
           # Chave só deste fork (ver signing/LEIAME.txt): cada versão nova instala por cima da anterior.
           STRADAOS_KEYSTORE: ${{ github.workspace }}/signing/corsario.jks
           STRADAOS_KEYSTORE_PASSWORD: corsario
@@ -36,12 +37,22 @@ jobs:
       - name: Renomear
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          VN=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          VERSION="$VN.${{ github.run_number }}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           cp "$APK" StradaOS-Corsario.apk
-          ls -la StradaOS-Corsario.apk
+          cp "$APK" "StradaOS-$VERSION.apk"
+          ls -la *.apk
       - uses: actions/upload-artifact@v4
         with:
           name: StradaOS-Corsario
           path: StradaOS-Corsario.apk
+      - name: Publicar a versão (o app acha sozinho em Ajustes → Sobre)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "StradaOS-$VERSION.apk" --title "StradaOS Corsário $VERSION" \
+            --notes "$(git log -1 --format=%s)" --target "$GITHUB_SHA" --latest
       - name: Publicar no Release «corsario»
         env:
           GH_TOKEN: ${{ github.token }}
