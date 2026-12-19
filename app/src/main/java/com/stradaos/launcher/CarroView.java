@@ -25,8 +25,8 @@ import android.view.View;
 final class CarroView extends View {
 
     /** Chumbo (prata escuro). */
-    static final int CHUMBO = 0xFF7A8088;
-    static final float W = 1150, H = 620;
+    static final int CHUMBO = 0xFF5E636A;
+    static final float W = 1180, H = 620;
 
     int acento = 0xFFFF8A1F;
     private int cor = CHUMBO;
@@ -85,9 +85,9 @@ final class CarroView extends View {
     private Camada[] montar() {
         return new Camada[]{
         new Camada("WHEELS"),
-        new Camada("M40,345 C46,298 80,272 112,262 L300,182 L705,222 L1100,163 C1113,182 1119,252 1113,330 L1090,352 C1088,285 996,285 990,410 L706,478 C704,372 522,372 515,540 C380,556 150,546 60,522 C40,478 35,400 40,345 Z", 0, 170, 0, 560, new int[]{tom(0.45f), tom(0.15f), tom(0.0f), tom(-0.45f)}, new float[]{0f, 0.3f, 0.6f, 1f}),
-        new Camada("M560,330 L705,222 L1100,163 C1113,182 1119,252 1113,330 L1090,352 C1088,285 996,285 990,410 L706,478 C700,400 640,372 600,372 Z", 0, 170, 0, 480, new int[]{tom(0.55f), tom(0.2f), tom(-0.15f), tom(-0.4f)}, new float[]{0f, 0.25f, 0.6f, 1f}),
-        new Camada("M112,262 L300,182 L655,215 C610,260 575,300 548,330 C420,318 250,300 100,282 Z", 200, 180, 400, 330, new int[]{tom(0.6f), tom(0.25f), tom(0.05f)}, new float[]{0f, 0.5f, 1f}),
+        new Camada("M40,345 C46,298 80,272 112,262 L300,182 L705,222 L1052,170 L1150,160 C1166,170 1172,250 1166,328 L1100,356 C1090,285 996,285 990,410 L706,478 C704,372 522,372 515,540 C380,556 150,546 60,522 C40,478 35,400 40,345 Z", 0, 170, 0, 560, new int[]{tom(0.3f), tom(0.08f), tom(0.0f), tom(-0.45f)}, new float[]{0f, 0.3f, 0.6f, 1f}),
+        new Camada("M560,330 L705,222 L1052,170 L1150,160 C1166,170 1172,250 1166,328 L1100,356 C1090,285 996,285 990,410 L706,478 C700,400 640,372 600,372 Z", 0, 170, 0, 480, new int[]{tom(0.38f), tom(0.12f), tom(-0.12f), tom(-0.4f)}, new float[]{0f, 0.25f, 0.6f, 1f}),
+        new Camada("M112,262 L300,182 L655,215 C610,260 575,300 548,330 C420,318 250,300 100,282 Z", 200, 180, 400, 330, new int[]{tom(0.42f), tom(0.15f), tom(0.0f)}, new float[]{0f, 0.5f, 1f}),
         new Camada("M548,330 C600,300 650,260 705,222", tom(0.7f), 3f),
         new Camada("M100,282 C250,300 420,318 548,330", tom(-0.35f), 2.5f),
         new Camada("M40,345 C46,298 80,282 100,282 C250,300 420,318 548,330 C560,360 545,420 530,470 C380,472 180,462 45,440 Z", 0, 290, 0, 470, new int[]{tom(0.25f), tom(-0.05f), tom(-0.2f)}, new float[]{0f, 0.5f, 1f}),
@@ -98,7 +98,7 @@ final class CarroView extends View {
         new Camada("M700,222 L748,60 L768,60 L722,219 Z", tom(-0.2f)),
         new Camada("M876,54 L892,55 L900,200 L884,202 Z", 0xFF15171A),
         new Camada("M975,80 L992,82 L1068,158 L1050,161 Z", tom(0.2f)),
-        new Camada("M1050,161 L1068,158 C1085,160 1100,162 1104,166 L1100,174 L1052,170 Z", 0, 156, 0, 175, new int[]{tom(0.7f), tom(0.1f)}, new float[]{0.0f, 1.0f}),
+        new Camada("M1050,161 L1068,156 C1100,150 1140,150 1158,158 L1150,166 L1052,170 Z", 0, 148, 0, 172, new int[]{tom(0.7f), tom(0.1f)}, new float[]{0.0f, 1.0f}),
         new Camada("M705,222 L1052,168", 0xFF101214, 4f),
         new Camada("M300,182 L432,64 L446,64 L318,184 Z", tom(0.35f)),
         new Camada("M728,180 C760,166 815,163 832,172 C838,190 832,205 820,210 L750,224 C736,220 728,200 728,180 Z", 0, 165, 0, 224, new int[]{0xFF2A2D31, 0xFF0D0E10}, new float[]{0.0f, 1.0f}),
@@ -107,10 +107,10 @@ final class CarroView extends View {
         new Camada("M1005,182 C1010,230 1012,270 1010,300", 0x88000000, 2f),
         new Camada("M860,238 L890,233 L890,244 L860,249 Z", tom(-0.4f)),
         new Camada("M995,216 L1020,212 L1020,222 L995,226 Z", tom(-0.4f)),
-        new Camada("M732,372 L1002,293 L1004,304 L734,384 Z", 0xFF16181B),
+        new Camada("M732,372 L1080,282 L1082,293 L734,384 Z", 0xFF16181B),
         new Camada("M706,470 L990,402 L990,414 L708,484 Z", 0, 400, 0, 484, new int[]{tom(-0.3f), tom(-0.6f)}, new float[]{0.0f, 1.0f}),
-        new Camada("M1104,170 C1112,176 1116,200 1116,232 L1106,236 C1106,210 1104,188 1100,174 Z", 0, 170, 0, 236, new int[]{0xFFFF5A4A, 0xFF8E1C1C}, new float[]{0.0f, 1.0f}),
-        new Camada("M1113,290 C1116,305 1115,322 1112,332 L1090,352 L1090,338 Z", 0, 290, 0, 352, new int[]{tom(0.2f), tom(-0.4f)}, new float[]{0.0f, 1.0f}),
+        new Camada("M1150,166 C1160,170 1168,200 1168,240 L1140,246 C1142,215 1140,190 1132,168 Z", 0, 166, 0, 246, new int[]{0xFFFF5A4A, 0xFF8E1C1C}, new float[]{0.0f, 1.0f}),
+        new Camada("M1166,290 C1170,305 1169,322 1166,330 L1100,356 L1100,340 Z", 0, 290, 0, 352, new int[]{tom(0.2f), tom(-0.4f)}, new float[]{0.0f, 1.0f}),
         new Camada("M95,305 L300,317 C305,335 302,358 296,372 L92,362 C86,345 88,320 95,305 Z", 0xFF121315),
         new Camada("M95,305 L300,317", tom(0.75f), 7f),
         new Camada("M96,330 L300,338", 0xFF2C2F33, 2.5f),
@@ -180,7 +180,7 @@ final class CarroView extends View {
         if (brilho) {
             p.setColor(Aurora.a(acento, 0.45f));
             p.setMaskFilter(new BlurMaskFilter(30, BlurMaskFilter.Blur.NORMAL));
-            c.drawOval(new RectF(30, 515, 1130, 610), p);
+            c.drawOval(new RectF(30, 515, 1160, 610), p);
         }
         p.setColor(0xB0000000);
         p.setMaskFilter(new BlurMaskFilter(16, BlurMaskFilter.Blur.NORMAL));
@@ -222,7 +222,7 @@ final class CarroView extends View {
             p.setColor(0xFFFFA51F);
             p.setMaskFilter(new BlurMaskFilter(16, BlurMaskFilter.Blur.NORMAL));
             if (setaAcesa < 0) { c.drawCircle(470, 362, 22, p); c.drawCircle(588, 382, 18, p); }
-            else { c.drawCircle(56, 320, 20, p); c.drawCircle(1110, 205, 18, p); }
+            else { c.drawCircle(56, 320, 20, p); c.drawCircle(1155, 205, 18, p); }
             p.setMaskFilter(null);
             p.setColor(0xFFFFB238);
             Path a = new Path();
@@ -235,7 +235,7 @@ final class CarroView extends View {
         if (farol) {
             p.setColor(0x99FF2A2A);
             p.setMaskFilter(new BlurMaskFilter(14, BlurMaskFilter.Blur.NORMAL));
-            c.drawCircle(1110, 205, 14, p);
+            c.drawCircle(1155, 210, 16, p);
             p.setMaskFilter(null);
         }
     }
