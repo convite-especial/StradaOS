@@ -19,11 +19,11 @@ import android.view.View;
  * uno), que van debajo. Las ruedas giran con la velocidad del GPS; de noche se encienden faroles, milha y lanterna; la
  * seta parpadea cuando el GPS ve una curva. Abajo, un brillo del color de acento.
  *
- * Todo se dibuja en el cuadro de las imágenes (715 × 400); las ruedas van en (60, 45).
+ * Todo se dibuja en el cuadro de las imágenes (715 × 400); las ruedas van en (60, 135).
  */
 final class CarroView extends View {
 
-    static final float W = 715, H = 400, RODA_X = 60, RODA_Y = 45;
+    static final float W = 715, H = 400, RODA_X = 60, RODA_Y = 135;
     // dónde están las luces en la imagen
     static final float[] FAROL_PERTO = {205, 251}, FAROL_LONGE = {36, 211}, MILHA = {172, 338}, LANTERNA = {688, 136};
 
@@ -146,12 +146,11 @@ final class CarroView extends View {
         c.drawCircle(xy[0], xy[1], nucleo, p);
     }
 
-    /** El auto quieto, de fondo transparente, para la foto de Tu vehículo. */
+    /** El auto quieto, de fondo transparente, para la foto de Tu vehículo (ya armado: carrocería con las ruedas). */
     static Bitmap foto(Context ctx, int acento) {
-        CarroView v = new CarroView(ctx);
-        v.acento = acento;
-        Bitmap b = Bitmap.createBitmap((int) W, (int) H, Bitmap.Config.ARGB_8888);
-        v.desenhar(new Canvas(b), 0, false, 0, false);
-        return b;
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inScaled = false;
+        o.inMutable = true;
+        return BitmapFactory.decodeResource(ctx.getResources(), R.drawable.corsa_foto, o);
     }
 }

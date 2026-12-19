@@ -17354,7 +17354,7 @@ public class Main extends Activity {
     // Corsário: el mapa sin conexión bajado con otra instalación (la oficial) queda en Download/StradaOS; sin «map_file» se
     // usa solo el más grande que haya ahí (pide el permiso de leer una sola vez).
     static final int REQ_ACHAR_MAPA = 4377;
-    static final int CORSA_FOTO_V = 3;
+    static final int CORSA_FOTO_V = 4;
     private final Runnable acharMapa = new Runnable() { public void run() {
         if (prefs.getString("map_file", "").length() > 0 || Canal.PLAY) return;
         if (SDK >= 23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {

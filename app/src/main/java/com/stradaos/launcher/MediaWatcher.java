@@ -302,6 +302,8 @@ public class MediaWatcher {
                 Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
                 if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+                if (art == null) art = arteUri(m);
+                if (art == null) art = MediaListener.arte(current.getPackageName());   // Corsário: la de la notificación
                 t.art = art;
                 t.artSet = true;
             }
@@ -317,6 +319,25 @@ public class MediaWatcher {
             }
         }
         listener.onTrack(t);
+    }
+
+    /** Corsário: carátula por enlace local (content:// o file://), sin internet. */
+    private Bitmap arteUri(MediaMetadata m) {
+        String[] ks = {MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI};
+        for (String k : ks) {
+            String u = m.getString(k);
+            if (u == null || !(u.startsWith("content:") || u.startsWith("file:") || u.startsWith("android.resource:"))) continue;
+            java.io.InputStream in = null;
+            try {
+                in = ctx.getContentResolver().openInputStream(android.net.Uri.parse(u));
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = 2;
+                Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                if (b != null) return b;
+            } catch (Throwable ignored) {
+            } finally { try { if (in != null) in.close(); } catch (Throwable ignored) { } }
+        }
+        return null;
     }
 
     /** Controles: 1 siguiente, -1 anterior, 0 play/pausa. Devuelve false si no hay sesión. */

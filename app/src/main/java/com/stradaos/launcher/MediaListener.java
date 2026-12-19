@@ -7,6 +7,30 @@ import android.service.notification.StatusBarNotification;
 public class MediaListener extends NotificationListenerService {
     static boolean connected;
 
+    // Corsário: la carátula de la notificación del reproductor (Metrolist y otras apps con Media3 mandan a la sesión
+    // solo un enlace de internet; la notificación trae la imagen ya bajada, así se ve también sin internet)
+    static final java.util.HashMap<String, android.graphics.Bitmap> ARTE = new java.util.HashMap<String, android.graphics.Bitmap>();
+
+    static synchronized android.graphics.Bitmap arte(String pkg) { return pkg != null ? ARTE.get(pkg) : null; }
+
+    private void guardarArte(StatusBarNotification n) {
+        if (!isMedia(n)) return;
+        android.graphics.Bitmap b = null;
+        android.app.Notification no = n.getNotification();
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 23 && no.getLargeIcon() != null) {
+                android.graphics.drawable.Drawable d = no.getLargeIcon().loadDrawable(this);
+                if (d instanceof android.graphics.drawable.BitmapDrawable) b = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+            }
+        } catch (Throwable ignored) { }
+        if (b == null) try { b = no.largeIcon; } catch (Throwable ignored) { }
+        if (b == null) try { Object o = no.extras.get(android.app.Notification.EXTRA_LARGE_ICON); if (o instanceof android.graphics.Bitmap) b = (android.graphics.Bitmap) o; } catch (Throwable ignored) { }
+        if (b == null) return;
+        boolean mudou;
+        synchronized (MediaListener.class) { mudou = ARTE.get(n.getPackageName()) != b; ARTE.put(n.getPackageName(), b); }
+        if (mudou) try { MediaWatcher.kick(this); } catch (Throwable ignored) { }
+    }
+
     static boolean isMedia(StatusBarNotification n) {
         try { return n.getNotification().extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION); }
         catch (Throwable e) { return false; }
@@ -27,12 +51,13 @@ public class MediaListener extends NotificationListenerService {
         try {
             Projection.clear();
             StatusBarNotification[] a = getActiveNotifications();
-            if (a != null) for (StatusBarNotification n : a) note(n);
+            if (a != null) for (StatusBarNotification n : a) { note(n); guardarArte(n); }
         } catch (Throwable ignored) { }
     }
     @Override public void onListenerDisconnected() { connected = false; Projection.clear(); }
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         try { note(sbn); } catch (Throwable ignored) { }
+        try { guardarArte(sbn); } catch (Throwable ignored) { }
     }
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
         try {
