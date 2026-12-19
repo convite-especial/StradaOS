@@ -181,7 +181,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         corpo.addView(esq, new LinearLayout.LayoutParams(0, -1, 1.15f));
         carro = new CarroView(this);
         carro.acento = acento;
-        carro.cor = Obd.prefs(this).getInt("corsario_cor_carro", CarroView.CHUMBO);
+        carro.cor(Obd.prefs(this).getInt("corsario_cor_carro", CarroView.CHUMBO));
         carro.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { menuCarro(); return true; } });
         esq.addView(carro, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -487,10 +487,10 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
             public void onClick(DialogInterface d, int w) {
                 if (w < cores.length) {
                     Obd.prefs(DiarioActivity.this).edit().putInt("corsario_cor_carro", cores[w]).apply();
-                    carro.cor = cores[w]; carro.invalidate();
+                    carro.cor(cores[w]);
                 } else {
                     try {
-                        CarPhoto.save(DiarioActivity.this, CarroView.foto(DiarioActivity.this, carro.cor, acento));
+                        CarPhoto.save(DiarioActivity.this, CarroView.foto(DiarioActivity.this, carro.cor(), acento));
                         Obd.prefs(DiarioActivity.this).edit().putBoolean("corsario_foto_nova", true).apply();
                         Toast.makeText(DiarioActivity.this, "Pronto: o desenho virou a foto do seu veículo", Toast.LENGTH_LONG).show();
                     } catch (Throwable e) {
