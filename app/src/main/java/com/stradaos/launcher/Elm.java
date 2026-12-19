@@ -341,6 +341,7 @@ public class Elm {
             if (!supported[base]) break;      // el último PID de cada bloque dice si existe el siguiente bloque
             readSupported(cmd(String.format(Locale.US, "01%02X", base), 3000), base);
         }
+        probeIfEmpty();
         multi = can;
         counted = true;
         step = "lectura";
@@ -356,6 +357,23 @@ public class Elm {
             for (int i = 0; i < 32; i++)
                 if ((b[i / 8] & (0x80 >> (i % 8))) != 0) { supported[base + i + 1] = true; responders[base + i + 1]++; }
         }
+    }
+
+    /**
+     * Corsário (Corsa 2009, OBDBr-1): el computador contesta 0100 con «4100 80000000», o sea, dice que solo tiene el
+     * PID 01 (estado de la luz de la injeção). Algunos computadores de esa época igual responden otros datos aunque no
+     * los declaren, así que si la lista viene vacía se pregunta directo por los más comunes y se marcan los que contestan.
+     */
+    private void probeIfEmpty() throws IOException {
+        for (int p = 0x02; p < supported.length; p++) if (supported[p] && p % 0x20 != 0) return;   // ya declaró datos
+        int[] common = {0x0C, 0x05, 0x0D, 0x04, 0x0B, 0x0F, 0x11, 0x0E, 0x06, 0x07, 0x42, 0x2F};
+        StringBuilder yes = new StringBuilder();
+        for (int p : common) {
+            String hex = String.format(Locale.US, "%02X", p);
+            String r = cmd("01" + hex, 2500);
+            if (r.contains("41" + hex)) { supported[p] = true; responders[p] = 1; yes.append(hex).append(' '); }
+        }
+        Obd.log("datos sin declarar que responden: " + (yes.length() > 0 ? yes.toString().trim() : "ninguno"));
     }
 
     boolean supports(int pid) { return pid > 0 && pid < supported.length && supported[pid]; }
