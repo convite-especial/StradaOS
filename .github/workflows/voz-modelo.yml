@@ -1,0 +1,34 @@
+name: Corsário - modelo de voz
+
+# Copia del modelo pequeño de Vosk en portugués (Apache 2.0) en una versión del repositorio, para que la app lo baje
+# de GitHub (más estable) y solo use el sitio de alphacephei si no lo encuentra.
+on:
+  push:
+    branches: [corsario]
+    paths: ['.github/workflows/voz-modelo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Bajar y revisar
+        run: |
+          curl -fL --retry 5 -o vosk-model-small-pt-0.3.zip https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          ls -l vosk-model-small-pt-0.3.zip
+          unzip -l vosk-model-small-pt-0.3.zip
+          unzip -tq vosk-model-small-pt-0.3.zip
+      - name: Publicar
+        run: |
+          NOTES="Modelo de voz sin internet (Vosk small pt 0.3, Apache 2.0) para el Diario de bordo del StradaOS Corsário."
+          if gh release view voz-pt >/dev/null 2>&1; then
+            gh release upload voz-pt vosk-model-small-pt-0.3.zip --clobber
+          else
+            gh release create voz-pt vosk-model-small-pt-0.3.zip --prerelease --latest=false --title "Voz sin internet (pt)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
