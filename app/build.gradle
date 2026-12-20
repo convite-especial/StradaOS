@@ -44,7 +44,7 @@ android {
         versionCode 93 * 1000 + corsarioBuild
         versionName '2.54.1' + (corsarioBuild > 0 ? '.' + corsarioBuild : '')
         // Corsário: voz sin internet (Vosk) solo para ARM (las pantallas de carro); cada ABI suma ~9 MB
-        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
+        ndk { abiFilters(*(System.getenv('CORSARIO_X86') ? ['armeabi-v7a', 'arm64-v8a', 'x86_64'] : ['armeabi-v7a', 'arm64-v8a'])) }
         manifestPlaceholders = [appLabel: 'StradaOS Corsário']
     }
 

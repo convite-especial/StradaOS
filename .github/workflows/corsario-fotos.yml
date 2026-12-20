@@ -24,6 +24,7 @@ jobs:
       - name: Compilar (versão de teste)
         env:
           CORSARIO_BUILD: 1
+          CORSARIO_X86: 1
         run: ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/*.apk teste.apk
       - name: Activar KVM
         run: |
