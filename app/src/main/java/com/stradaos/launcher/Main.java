@@ -214,6 +214,8 @@ public class Main extends Activity {
             prefs.edit().putBoolean("corsario_foto_auto", true).putInt("corsario_foto_v", CORSA_FOTO_V).apply();
             try { if (nossa || CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
         }
+        // Corsário: «Ir a…» busca y navega en el mapa de StradaOS (Waze se traba en la multimídia); se puede cambiar en Ajustes
+        if (!prefs.getBoolean("corsario_nav_v1", false)) prefs.edit().putBoolean("corsario_nav_v1", true).putString("nav_app", "internal").apply();
         h.postDelayed(acharMapa, 3000);
         Mirage.init(this, prefs);
         Trial.refresh(this, false);              // 2.51: interruptor de la prueba de temas (prueba.json)
@@ -1577,6 +1579,7 @@ public class Main extends Activity {
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
         if (mirageWallOpen()) { closeMirageWall(); return; }   // 2.46: la ventana del fondo de Mirage Glass
         if (videoBig != null && videoCard != null) { videoMode(videoCard, 0); return; }
+        if (mapaFull != null) { mapaCheio(false); return; }
         if (liveMap != null && liveMap.isExploring()) { liveMap.follow(); return; }
         if (vpanel != null && vpanel.isOpen()) { vpanel.close(); return; }
         if (ppanel != null && ppanel.isOpen()) { if (ppanel.isExpanded()) ppanel.setExpanded(false); else ppanel.close(); return; }
@@ -3453,12 +3456,48 @@ public class Main extends Activity {
         v.setMode(videoBigMode);
     }
 
+    /** Corsário: el mapa del inicio a pantalla completa (la tarjeta se mueve a una capa encima de todo y vuelve). */
+    private FrameLayout mapaFull;
+    private ViewGroup mapaCasa;
+    private int mapaCasaAt;
+    private ViewGroup.LayoutParams mapaCasaLp;
+    private View mapaCard;
+    private TextView mapaFullBtn;
+
+    private void mapaCheio(boolean on) {
+        if (mapaFull != null) {
+            mapaFull.removeView(mapaCard);
+            root.removeView(mapaFull);
+            mapaFull = null;
+            if (mapaCasa != null) mapaCasa.addView(mapaCard, Math.min(mapaCasaAt, mapaCasa.getChildCount()), mapaCasaLp);
+            mapaCasa = null;
+        }
+        View card = mapCardView;
+        if (on && card != null && card.getParent() instanceof ViewGroup) {
+            mapaCard = card;
+            mapaCasa = (ViewGroup) card.getParent();
+            mapaCasaAt = mapaCasa.indexOfChild(card);
+            mapaCasaLp = card.getLayoutParams();
+            mapaCasa.removeView(card);
+            mapaFull = new FrameLayout(this);
+            mapaFull.setClickable(true);
+            mapaFull.setBackgroundColor(BG);
+            mapaFull.addView(card, new FrameLayout.LayoutParams(-1, -1));
+            root.addView(mapaFull, new FrameLayout.LayoutParams(-1, -1));
+            if (SDK >= 21) mapaFull.setElevation(60 * s);
+        }
+        if (mapaFullBtn != null) mapaFullBtn.setText(I18n.t(mapaFull != null ? "✕  Cerrar" : "Pantalla completa"));
+        if (liveMap != null) { liveMap.requestLayout(); liveMap.invalidate(); }
+    }
+
     /** «Mapa y video» (2.35): el carrusel de la tarjeta del centro, o null con «Mapa». */
     private CenterPager centerPager;
     /** Carbono: la caja del reproductor y el clima flotantes (se esconde en el video y al explorar el mapa). */
     private FrameLayout carbOvLive;
 
     private void buildAaCard() {
+        if (mapaFull != null) { try { root.removeView(mapaFull); } catch (Throwable ignored) { } mapaFull = null; mapaCasa = null; }
+        mapaFullBtn = null;
         if (videoBig != null) { ((ViewGroup) videoBig.getParent()).removeView(videoBig); videoBig = null; videoHome = null; }
         if (videoCard != null) { videoCard.release(); videoCard = null; }
         centerPager = null;
@@ -3627,6 +3666,20 @@ public class Main extends Activity {
         });
         if (!prefs.getBoolean("map_live", true) || !"internal".equals(prefs.getString("nav_app", null))) goBtn.setVisibility(View.GONE);
         navSearchBtn = goBtn;
+        // Corsário: el mapa a pantalla completa dentro de StradaOS (sin abrir Waze)
+        if (prefs.getBoolean("map_live", true)) {
+            TextView fullBtn = tv(mapaFull != null ? "✕  Cerrar" : "Pantalla completa", 13, TEXT, true);
+            fullBtn.setGravity(Gravity.CENTER_VERTICAL);
+            fullBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+            fullBtn.setPadding((int) (12 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+            flp.leftMargin = (int) (8 * s);
+            topRow.addView(fullBtn, flp);
+            mapaFullBtn = fullBtn;
+            fullBtn.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { mapaCheio(mapaFull == null); }
+            });
+        }
         mapTagBox = topRow;
         // Mirage Glass: la ventana es angosta; arriba solo «Ir a…» (con la navegación integrada) y sin la etiqueta del GPS
         if (premium && Prem.mirage()) { tag.setVisibility(View.GONE); ((LinearLayout.LayoutParams) goBtn.getLayoutParams()).leftMargin = 0; }

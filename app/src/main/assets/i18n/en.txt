@@ -2461,3 +2461,4 @@ Cuentarrevoluciones estimado	Estimated tachometer
 Cuentarrevoluciones en el inicio	Tachometer on the home screen
 Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio	Below the Corsa: RPM estimated from GPS speed and the guessed gear, with a shift light
 Punto de cambio	Shift point
+✕  Cerrar	✕  Close

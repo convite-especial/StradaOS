@@ -2460,3 +2460,4 @@ Cuentarrevoluciones estimado	Conta-giros estimado
 Cuentarrevoluciones en el inicio	Conta-giros na tela inicial
 Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio	Embaixo do Corsa: RPM estimado pela velocidade do GPS e a marcha adivinhada, com luz de troca
 Punto de cambio	Ponto de troca
+✕  Cerrar	✕  Fechar

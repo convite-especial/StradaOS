@@ -15,7 +15,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * Corsário: voz SIN internet con Vosk (Apache 2.0). El modelo pequeño en portugués (~31 MB) se baja una sola vez y queda
@@ -45,64 +44,63 @@ final class Voz {
 
     static File pasta(Context c) { return new File(c.getFilesDir(), PASTA); }
 
-    static boolean temModelo(Context c) { return new File(pasta(c), "am/final.mdl").exists() || new File(pasta(c), "conf/model.conf").exists(); }
+    static boolean temModelo(Context c) { return ehModelo(pasta(c)); }
+
+    /** Formato nuevo (am/, conf/) o el viejo del modelo pt 0.3 (final.mdl y HCLr.fst sueltos). */
+    static boolean ehModelo(File d) {
+        return new File(d, "am/final.mdl").exists() || new File(d, "conf/model.conf").exists()
+            || (new File(d, "final.mdl").exists() && new File(d, "HCLr.fst").exists());
+    }
 
     private static volatile boolean baixando;
 
     static boolean baixando() { return baixando; }
 
-    /** Baja y descomprime el modelo (en un hilo). */
+    /** De dónde se baja: la copia en GitHub (más estable) y, si falla, el sitio de Vosk. */
+    static final String[] FONTES = {
+        "https://github.com/convite-especial/StradaOS/releases/download/voz-pt/vosk-model-small-pt-0.3.zip",
+        URL_MODELO
+    };
+
+    /**
+     * Baja el modelo (en un hilo): primero a un archivo (si se corta, sigue desde donde quedó, hasta 5 veces por
+     * fuente), revisa que sea un zip completo y recién ahí lo descomprime.
+     */
     static void baixar(final Context c, final Progresso p) {
         if (baixando) return;
         baixando = true;
         final Handler ui = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
             String erro = null;
+            File zip = new File(c.getFilesDir(), PASTA + ".zip.part");
             File tmp = new File(c.getFilesDir(), PASTA + ".tmp");
             try {
-                apagar(tmp);
-                HttpURLConnection h = (HttpURLConnection) new URL(URL_MODELO).openConnection();
-                h.setConnectTimeout(15000);
-                h.setReadTimeout(30000);
-                h.setInstanceFollowRedirects(true);
-                long total = h.getContentLength();
-                InputStream in = new BufferedInputStream(h.getInputStream());
-                final long[] lido = {0};
-                InputStream contado = new java.io.FilterInputStream(in) {
-                    int ult = -1;
-                    @Override public int read(byte[] b, int o, int n) throws java.io.IOException {
-                        int r = super.read(b, o, n);
-                        if (r > 0) lido[0] += r;
-                        return r;
-                    }
-                };
-                ZipInputStream z = new ZipInputStream(contado);
-                ZipEntry e;
-                byte[] buf = new byte[64 * 1024];
-                int ultPct = -1;
-                while ((e = z.getNextEntry()) != null) {
-                    String nome = e.getName();
-                    int barra = nome.indexOf('/');
-                    if (barra >= 0) nome = nome.substring(barra + 1);      // sin la carpeta de arriba del zip
-                    if (nome.length() == 0 || nome.contains("..")) continue;
-                    File f = new File(tmp, nome);
-                    if (e.isDirectory()) { f.mkdirs(); continue; }
-                    f.getParentFile().mkdirs();
-                    FileOutputStream os = new FileOutputStream(f);
-                    int r;
-                    while ((r = z.read(buf)) > 0) {
-                        os.write(buf, 0, r);
-                        if (total > 0) {
-                            final int pct = (int) (lido[0] * 100 / total);
-                            if (pct != ultPct) { ultPct = pct; ui.post(new Runnable() { public void run() { p.em(pct); } }); }
+                String ult = null;
+                boolean ok = false;
+                for (String fonte : FONTES) {
+                    zip.delete();
+                    for (int tent = 0; tent < 5 && !ok; tent++) {
+                        try {
+                            baixarArquivo(fonte, zip, ui, p);
+                            ok = zipValido(zip);
+                            if (!ok) { ult = "o servidor não mandou o arquivo certo"; zip.delete(); break; }
+                        } catch (Throwable t) {
+                            ult = t.getMessage() != null ? t.getMessage() : t.toString();
+                            try { Thread.sleep(2000L * (tent + 1)); } catch (InterruptedException ignored) { }
                         }
                     }
-                    os.close();
+                    if (ok) break;
                 }
-                z.close();
+                if (!ok) throw new Exception(ult != null ? ult : "não deu para baixar");
+                apagar(tmp);
+                descompactar(zip, tmp);
+                File raiz = acharRaiz(tmp, 0);
+                if (raiz == null) throw new Exception("arquivo incompleto");
                 File dst = pasta(c);
                 apagar(dst);
-                if (!tmp.renameTo(dst)) throw new Exception("não deu para salvar");
+                if (!raiz.renameTo(dst)) throw new Exception("não deu para salvar");
+                apagar(tmp);
+                zip.delete();
                 if (!temModelo(c)) throw new Exception("arquivo incompleto");
             } catch (Throwable t) {
                 erro = t.getMessage() != null ? t.getMessage() : t.toString();
@@ -112,6 +110,101 @@ final class Voz {
             final String fe = erro;
             ui.post(new Runnable() { public void run() { p.fim(fe); } });
         }}, "voz-modelo").start();
+    }
+
+    /** Baja a un archivo; si ya hay una parte, pide el resto (Range). */
+    private static void baixarArquivo(String url, File dst, Handler ui, final Progresso p) throws Exception {
+        long tem = dst.exists() ? dst.length() : 0;
+        HttpURLConnection h = null;
+        // GitHub manda a otro servidor: se siguen las redirecciones a mano (también entre dominios)
+        for (int i = 0; i < 6; i++) {
+            h = (HttpURLConnection) new URL(url).openConnection();
+            h.setConnectTimeout(20000);
+            h.setReadTimeout(40000);
+            h.setInstanceFollowRedirects(false);
+            h.setRequestProperty("User-Agent", "StradaOS");
+            if (tem > 0) h.setRequestProperty("Range", "bytes=" + tem + "-");
+            int code = h.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = h.getHeaderField("Location");
+                h.disconnect();
+                if (loc == null) throw new Exception("redirecionamento sem destino");
+                url = new URL(new URL(url), loc).toString();
+                continue;
+            }
+            break;
+        }
+        int code = h.getResponseCode();
+        if (code == 416) return;                          // ya estaba completo
+        if (code != 200 && code != 206) throw new Exception("HTTP " + code);
+        boolean continua = code == 206;
+        if (!continua) tem = 0;
+        long resto = h.getContentLength();
+        final long total = resto > 0 ? tem + resto : -1;
+        InputStream in = new BufferedInputStream(h.getInputStream());
+        FileOutputStream os = new FileOutputStream(dst, continua);
+        byte[] buf = new byte[64 * 1024];
+        long lido = tem;
+        int r, ultPct = -1;
+        try {
+            while ((r = in.read(buf)) > 0) {
+                os.write(buf, 0, r);
+                lido += r;
+                if (total > 0) {
+                    final int pct = (int) (lido * 100 / total);
+                    if (pct != ultPct) { ultPct = pct; ui.post(new Runnable() { public void run() { p.em(pct); } }); }
+                }
+            }
+        } finally {
+            os.close();
+            in.close();
+            h.disconnect();
+        }
+        if (total > 0 && lido < total) throw new Exception("a conexão caiu");
+    }
+
+    /** Empieza con «PK» y se puede abrir como zip. */
+    private static boolean zipValido(File f) {
+        if (!f.exists() || f.length() < 1024 * 1024) return false;
+        java.util.zip.ZipFile z = null;
+        try {
+            z = new java.util.zip.ZipFile(f);
+            return z.size() > 0;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try { if (z != null) z.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private static void descompactar(File zip, File dst) throws Exception {
+        java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip);
+        try {
+            java.util.Enumeration<? extends ZipEntry> en = z.entries();
+            byte[] buf = new byte[64 * 1024];
+            String base = dst.getCanonicalPath() + File.separator;
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                File f = new File(dst, e.getName());
+                if (!f.getCanonicalPath().startsWith(base)) continue;
+                if (e.isDirectory()) { f.mkdirs(); continue; }
+                f.getParentFile().mkdirs();
+                InputStream in = z.getInputStream(e);
+                FileOutputStream os = new FileOutputStream(f);
+                int r;
+                try { while ((r = in.read(buf)) > 0) os.write(buf, 0, r); } finally { os.close(); in.close(); }
+            }
+        } finally { z.close(); }
+    }
+
+    /** La carpeta que tiene el modelo (con «am» o «conf»), esté donde esté dentro del zip. */
+    private static File acharRaiz(File d, int nivel) {
+        if (ehModelo(d)) return d;
+        if (nivel > 3) return null;
+        File[] l = d.listFiles();
+        if (l == null) return null;
+        for (File f : l) if (f.isDirectory()) { File r = acharRaiz(f, nivel + 1); if (r != null) return r; }
+        return null;
     }
 
     static void apagar(File f) {
