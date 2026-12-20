@@ -43,6 +43,87 @@ final class CarroView extends View {
         super(c);
         setLayerType(LAYER_TYPE_SOFTWARE, null);      // BlurMaskFilter
         carregar(c);
+        synchronized (VIVOS) { VIVOS.add(new java.lang.ref.WeakReference<CarroView>(this)); }
+    }
+
+    // ── en el inicio: todos los autos visibles siguen al GPS del inicio ──
+
+    private static final java.util.ArrayList<java.lang.ref.WeakReference<CarroView>> VIVOS = new java.util.ArrayList<java.lang.ref.WeakReference<CarroView>>();
+    private static float rumoAnt = -1;
+    private static long rumoT;
+
+    /** Cada lectura del GPS del inicio: velocidad (ruedas) y curvas (seta). */
+    static void gps(android.location.Location l) {
+        float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0;
+        if (kmh < 2) kmh = 0;
+        int seta = 0;
+        if (l.hasBearing() && kmh > 8) {
+            long t = System.currentTimeMillis();
+            if (rumoAnt >= 0 && t - rumoT < 3000) {
+                float d = l.getBearing() - rumoAnt;
+                if (d > 180) d -= 360;
+                if (d < -180) d += 360;
+                float porS = d / Math.max(0.5f, (t - rumoT) / 1000f);
+                if (Math.abs(porS) > 9) seta = porS > 0 ? 1 : -1;
+            }
+            rumoAnt = l.getBearing(); rumoT = t;
+        }
+        synchronized (VIVOS) {
+            for (int i = VIVOS.size() - 1; i >= 0; i--) {
+                CarroView v = VIVOS.get(i).get();
+                if (v == null) { VIVOS.remove(i); continue; }
+                v.velocidade(kmh);
+                v.farol(noite());
+                if (seta != 0) v.seta(seta);
+            }
+        }
+    }
+
+    // ── resumen del Diario debajo del auto, y el micrófono (en el inicio) ──
+
+    private boolean resumo;
+    private String linha;
+    private long linhaEm;
+    private final RectF mic = new RectF();
+
+    void resumo(boolean on) {
+        resumo = on;
+        setClickable(on);
+    }
+
+    private String linha() {
+        long t = SystemClock.uptimeMillis();
+        if (linha != null && t - linhaEm < 30000) return linha;
+        linhaEm = t;
+        try {
+            Context c = getContext();
+            StringBuilder b = new StringBuilder();
+            if (Diario.pendente(c) != null) b.append("⛽ Abastecimento pendente · toque no microfone");
+            else {
+                double aut = Diario.autonomia(c);
+                if (!Double.isNaN(aut)) b.append("⛽ ≈ ").append(Diario.num(aut, 0)).append(" km");
+                Diario.Media m = Diario.media(c, Diario.ultimoCombustivel(c));
+                if (!Double.isNaN(m.kmPorL)) b.append(b.length() > 0 ? "  ·  " : "").append(Diario.num(m.kmPorL, 1)).append(" km/L");
+                if (b.length() == 0) b.append("Diário de Bordo · toque no microfone ao abastecer");
+            }
+            linha = b.toString();
+        } catch (Throwable e) { linha = ""; }
+        return linha;
+    }
+
+    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (!resumo) return super.onTouchEvent(e);
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) return true;
+        if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
+            boolean noMic = mic.width() > 0 && e.getX() >= mic.left - 20 && e.getX() <= mic.right + 20 && e.getY() >= mic.top - 20 && e.getY() <= mic.bottom + 20;
+            try {
+                getContext().startActivity(new android.content.Intent(getContext(), DiarioActivity.class)
+                    .putExtra("ouvir", noMic).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) { }
+            linha = null;
+            return true;
+        }
+        return super.onTouchEvent(e);
     }
 
     static synchronized void carregar(Context c) {
@@ -76,12 +157,15 @@ final class CarroView extends View {
             giro = (giro + (kmh / 3.6f) / 0.29f * dt * 57.3f) % 360;
         }
         ultimo = t;
-        float sc = Math.min(getWidth() / W, getHeight() / H);
+        float faixa = resumo ? Math.min(getHeight() * 0.22f, 26 * getResources().getDisplayMetrics().density) : 0;
+        float sc = Math.min(getWidth() / W, (getHeight() - faixa) / H);
+        if (resumo) farol = noite();
         c.save();
-        c.translate((getWidth() - W * sc) / 2f, (getHeight() - H * sc) / 2f);
+        c.translate((getWidth() - W * sc) / 2f, (getHeight() - faixa - H * sc) / 2f);
         c.scale(sc, sc);
         desenhar(c, giro, farol, seta != 0 && t < setaAte && (t / 380) % 2 == 0 ? seta : 0, true);
         c.restore();
+        if (resumo) desenharResumo(c, faixa);
         if (seta != 0 && t >= setaAte) seta = 0;
         if (kmh > 0.5f || seta != 0) postInvalidateOnAnimation();
     }
@@ -134,6 +218,32 @@ final class CarroView extends View {
             a.lineTo(cx - 34 * d, cy + 6); a.lineTo(cx + 10 * d, cy + 6); a.lineTo(cx + 10 * d, cy + 15); a.close();
             c.drawPath(a, p);
         }
+    }
+
+    private void desenharResumo(Canvas c, float faixa) {
+        float d = getResources().getDisplayMetrics().density;
+        float r = faixa * 0.5f;
+        float cy = getHeight() - r - 1;
+        // micrófono: círculo de acento a la derecha
+        mic.set(getWidth() - 2 * r - 2, cy - r, getWidth() - 2, cy + r);
+        p.reset(); p.setAntiAlias(true);
+        p.setColor(acento);
+        c.drawCircle(mic.centerX(), mic.centerY(), r, p);
+        p.setColor(0xFF000000);
+        float mx = mic.centerX(), my = mic.centerY(), u = r / 10f;
+        c.drawRoundRect(new RectF(mx - 2.6f * u, my - 5.5f * u, mx + 2.6f * u, my + 1.5f * u), 2.6f * u, 2.6f * u, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.3f * u);
+        c.drawArc(new RectF(mx - 4.2f * u, my - 3f * u, mx + 4.2f * u, my + 4f * u), 20, 140, false, p);
+        c.drawLine(mx, my + 4f * u, mx, my + 6f * u, p);
+        p.setStyle(Paint.Style.FILL);
+        // texto
+        p.setColor(0xE6FFFFFF);
+        p.setTextSize(Math.min(r * 0.95f, 13 * d));
+        p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        String s = linha();
+        float maxW = mic.left - 8 * d;
+        while (s.length() > 4 && p.measureText(s) > maxW) s = s.substring(0, s.length() - 2);
+        c.drawText(s, 2 * d, cy + p.getTextSize() * 0.35f, p);
     }
 
     private void luz(Canvas c, float[] xy, int cor, float halo, float nucleo) {

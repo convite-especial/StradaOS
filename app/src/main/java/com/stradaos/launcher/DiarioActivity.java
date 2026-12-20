@@ -76,6 +76,8 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         tts = new TextToSpeech(this, this);
         build();
         lerPergunta(getIntent());
+        if (!daPergunta && getIntent() != null && getIntent().getBooleanExtra("ouvir", false))
+            h.postDelayed(new Runnable() { public void run() { atual = null; ouvir(); } }, 500);
         if (daPergunta)
             h.postDelayed(new Runnable() { public void run() { falar("Abasteceu? Quanto?"); h.postDelayed(new Runnable() { public void run() { ouvir(); } }, 1800); } }, 600);
     }
@@ -89,6 +91,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         super.onNewIntent(i);
         setIntent(i);
         lerPergunta(i);
+        if (!daPergunta && i.getBooleanExtra("ouvir", false)) h.postDelayed(new Runnable() { public void run() { atual = null; ouvir(); } }, 400);
         if (daPergunta) h.postDelayed(new Runnable() { public void run() { falar("Abasteceu? Quanto?"); h.postDelayed(new Runnable() { public void run() { ouvir(); } }, 1800); } }, 400);
     }
 
@@ -117,6 +120,8 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
     }
 
     @Override protected void onPause() {
+        Voz.parar();
+        if (tOuvindo != null) tOuvindo.setVisibility(View.GONE);
         try { if (lm != null) lm.removeUpdates(gps); } catch (Throwable ignored) { }
         super.onPause();
     }
@@ -263,6 +268,12 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         sl.topMargin = px(8);
         dir.addView(sv, sl);
 
+        tOuvindo = tv("", 26, Color.WHITE, true);
+        tOuvindo.setGravity(Gravity.CENTER);
+        tOuvindo.setBackgroundColor(0xE6000000);
+        tOuvindo.setVisibility(View.GONE);
+        tOuvindo.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { /* tapa la pantalla mientras escucha */ } });
+        root.addView(tOuvindo, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
     }
 
@@ -347,7 +358,84 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         } catch (Throwable ignored) { }
     }
 
+    static final int REQ_MIC = 51;
+    private TextView tOuvindo;
+
     private void ouvir() {
+        // 1) voz sin internet (Vosk), si la pantalla la puede usar
+        if (Voz.pode()) {
+            if (android.os.Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+                return;
+            }
+            if (Voz.temModelo(this)) { ouvirOffline(); return; }
+            if (!daPergunta) { oferecerModelo(); return; }
+        }
+        // 2) el reconocedor del sistema (Google), si hay
+        sistema();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req != REQ_MIC) return;
+        if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) ouvir();
+        else Toast.makeText(this, "Sem permissão do microfone não dá para ouvir. Pode digitar.", Toast.LENGTH_LONG).show();
+    }
+
+    private void ouvirOffline() {
+        tOuvindo.setText("🎤  Pode falar…\nex.: cem reais, gasolina a seis e vinte");
+        tOuvindo.setVisibility(View.VISIBLE);
+        Voz.ouvir(this, new Voz.Ouvinte() {
+            public void parcial(String t) { tOuvindo.setText("🎤  " + t); }
+            public void fim(String t) {
+                tOuvindo.setVisibility(View.GONE);
+                if (t == null || t.trim().length() == 0) {
+                    guardarPendente();
+                    falar("Não ouvi nada. Ficou pendente: toque no microfone e fale de novo.");
+                    atualizar();
+                    fimPergunta();
+                    return;
+                }
+                processar(Fala.entender(t));
+            }
+            public void erro(String m) {
+                tOuvindo.setVisibility(View.GONE);
+                Toast.makeText(DiarioActivity.this, "Erro na voz offline: " + m, Toast.LENGTH_LONG).show();
+                sistema();
+            }
+        });
+    }
+
+    /** Baja una vez el paquete de voz en portugués. */
+    private void oferecerModelo() {
+        new AlertDialog.Builder(this).setTitle("Voz sem internet")
+            .setMessage("Para entender o que você fala sem internet, o app precisa baixar uma vez o pacote de voz em português (uns 31 MB). "
+                + "Depois funciona sempre, até no Paraguai.\n\nConecte a multimídia num Wi-Fi (ou no roteador do celular) e toque em Baixar.")
+            .setPositiveButton("Baixar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { baixarModelo(); } })
+            .setNegativeButton("Agora não", null).show();
+    }
+
+    private void baixarModelo() {
+        tOuvindo.setText("Baixando a voz offline… 0%");
+        tOuvindo.setVisibility(View.VISIBLE);
+        Voz.baixar(this, new Voz.Progresso() {
+            public void em(int pct) { tOuvindo.setText("Baixando a voz offline… " + pct + "%"); }
+            public void fim(String erro) {
+                tOuvindo.setVisibility(View.GONE);
+                if (erro != null) {
+                    new AlertDialog.Builder(DiarioActivity.this).setTitle("Não deu para baixar")
+                        .setMessage("Confira se a multimídia está na internet e tente de novo.\n\n(" + erro + ")")
+                        .setPositiveButton("Tentar de novo", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { baixarModelo(); } })
+                        .setNegativeButton("Cancelar", null).show();
+                    return;
+                }
+                falar("Pronto. Agora eu entendo você sem internet.");
+                Toast.makeText(DiarioActivity.this, "Voz offline pronta!", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void sistema() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
@@ -359,11 +447,13 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         catch (Throwable e) { semVoz(); }
     }
 
+
     /** Sin reconocedor: queda pendiente y se puede escribir. */
     private void semVoz() {
         guardarPendente();
         Toast.makeText(this, "Sem reconhecimento de voz agora: ficou pendente. Pode digitar ou falar depois.", Toast.LENGTH_LONG).show();
         if (daPergunta) { falar("Ficou anotado como pendente. Depois você me fala o valor."); fimPergunta(); atualizar(); return; }
+        if (Voz.pode() && !Voz.temModelo(this)) { oferecerModelo(); return; }
         digitar();
     }
 

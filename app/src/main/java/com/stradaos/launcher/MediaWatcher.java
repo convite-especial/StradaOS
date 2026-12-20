@@ -304,6 +304,7 @@ public class MediaWatcher {
                 if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
                 if (art == null) art = arteUri(m);
                 if (art == null) art = MediaListener.arte(current.getPackageName());   // Corsário: la de la notificación
+                if (art == null) art = arteWeb(m);                                      // con internet: el enlace
                 t.art = art;
                 t.artSet = true;
             }
@@ -319,6 +320,35 @@ public class MediaWatcher {
             }
         }
         listener.onTrack(t);
+    }
+
+    // Corsário: carátulas bajadas de su enlace (Metrolist manda https://…); se guardan las últimas
+    private static final android.util.LruCache<String, Bitmap> WEB = new android.util.LruCache<String, Bitmap>(6);
+    private static final java.util.HashSet<String> BAIXANDO = new java.util.HashSet<String>();
+
+    private Bitmap arteWeb(MediaMetadata m) {
+        String u = null;
+        for (String k : new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI}) {
+            String x = m.getString(k);
+            if (x != null && x.startsWith("http")) { u = x; break; }
+        }
+        if (u == null) return null;
+        Bitmap b = WEB.get(u);
+        if (b != null) return b;
+        synchronized (BAIXANDO) { if (!BAIXANDO.add(u)) return null; }
+        final String url = u;
+        new Thread(new Runnable() { public void run() {
+            try {
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                h.setConnectTimeout(6000); h.setReadTimeout(8000);
+                java.io.InputStream in = h.getInputStream();
+                Bitmap x = android.graphics.BitmapFactory.decodeStream(in);
+                in.close();
+                if (x != null) { WEB.put(url, x); ui.post(new Runnable() { public void run() { emit(); } }); }
+            } catch (Throwable ignored) {
+            } finally { synchronized (BAIXANDO) { BAIXANDO.remove(url); } }
+        }}, "capa").start();
+        return null;
     }
 
     /** Corsário: carátula por enlace local (content:// o file://), sin internet. */

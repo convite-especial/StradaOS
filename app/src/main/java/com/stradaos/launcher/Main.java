@@ -1164,6 +1164,7 @@ public class Main extends Activity {
                         cv.drawCircle(160, 200, 42, pp);
                         cv.drawCircle(440, 200, 42, pp);
                         CarPhoto.save(Main.this, b);
+                        prefs.edit().putBoolean("corsario_foto_propria", true).apply();
                     }
                     rebuild();
                 }
@@ -2338,8 +2339,9 @@ public class Main extends Activity {
             if (cutout) car.setImageBitmap(photo);
             else car.setImageBitmap(CarPhoto.cardCrop(photo, (int) (264 * s), (int) ((160 + dy) * s), 16 * s));
             car.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            place(card, car, 18, 78, 264, 160 + dy);
-            car.setOnLongClickListener(new View.OnLongClickListener() {
+            View cv = carroVivo();
+            place(card, cv != null ? cv : car, 18, 78, 264, 160 + dy);
+            (cv != null ? cv : car).setOnLongClickListener(new View.OnLongClickListener() {
                 public boolean onLongClick(View v) { photoMenu(); return true; }
             });
         } else {
@@ -5280,7 +5282,11 @@ public class Main extends Activity {
             try { cut = CarPhoto.hasTransparency(photo); } catch (Throwable ignored) { }
             View pv;
             // en el mismo recuadro que «Toca para poner la foto»: completa, centrada y sin cortarse
-            if (cut) {
+            View cv = carroVivo();
+            if (cv != null) {
+                pv = cv;
+                place(card, pv, px0, cy + 4, pw, ch - 8);
+            } else if (cut) {
                 pv = new Cobalto.CarFit(this, photo);
                 place(card, pv, px0, cy + 4, pw, ch - 8);
             } else {
@@ -5290,7 +5296,7 @@ public class Main extends Activity {
                 place(card, car, px0, cy + 4, pw, ch - 8);
                 pv = car;
             }
-            pv.setOnClickListener(cardTap);
+            if (cv == null) pv.setOnClickListener(cardTap);
             pv.setOnLongClickListener(photoLong);
         } else if (emptyPhotoSlot) {
             final View slot = new View(this);
@@ -13141,6 +13147,7 @@ public class Main extends Activity {
             lastFix = SystemClock.elapsedRealtime();
             lastFixAny = lastFix;
             setGps(true, l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
+            try { CarroView.gps(l); } catch (Throwable ignored) { }
             feedMap(l);
             sunSpot(l.getLatitude(), l.getLongitude());
             saveLoc(l);
@@ -14555,7 +14562,7 @@ public class Main extends Activity {
             .setItems(opts, new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) {
                     if (w == 0) pickPhoto();
-                    else { CarPhoto.delete(Main.this); rebuild(); }
+                    else { CarPhoto.delete(Main.this); prefs.edit().putBoolean("corsario_foto_propria", true).apply(); rebuild(); }
                 }
             }).show();
     }
@@ -14776,7 +14783,7 @@ public class Main extends Activity {
             .setView(col)
             .setPositiveButton("Usar esta", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) {
-                    if (CarPhoto.save(Main.this, shown)) { toast("Foto guardada"); rebuild(); }
+                    if (CarPhoto.save(Main.this, shown)) { prefs.edit().putBoolean("corsario_foto_propria", true).apply(); toast("Foto guardada"); rebuild(); }
                     else toast("No se pudo guardar la foto");
                 }
             })
@@ -17355,6 +17362,18 @@ public class Main extends Activity {
     // usa solo el más grande que haya ahí (pide el permiso de leer una sola vez).
     static final int REQ_ACHAR_MAPA = 4377;
     static final int CORSA_FOTO_V = 4;
+
+    /** Corsário: el Corsa animado en el recuadro del vehículo (si la foto es la que puso StradaOS). */
+    private View carroVivo() {
+        if (prefs.getBoolean("corsario_foto_propria", false) || !prefs.getBoolean("corsario_foto_auto", false)) return null;
+        try {
+            CarroView v = new CarroView(this);
+            v.acento = DiarioActivity.acento(this);
+            v.resumo(true);
+            v.farol(CarroView.noite());
+            return v;
+        } catch (Throwable e) { return null; }
+    }
     private final Runnable acharMapa = new Runnable() { public void run() {
         if (prefs.getString("map_file", "").length() > 0 || Canal.PLAY) return;
         if (SDK >= 23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
