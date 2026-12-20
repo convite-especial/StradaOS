@@ -35,7 +35,7 @@ public class CoverFetch {
     public interface Listener { void onCover(String key, Bitmap art); }
 
     private static final String UA = "StradaOS ( https://github.com/lordnordic-debug/StradaOS )";
-    private static final int MAX_FILES = 400;
+    private static final int MAX_FILES = 1500;
     /** MusicBrainz pide como mucho una consulta por segundo. */
     private static long lastQueryAt;
     static String lastInfo = "—";
@@ -59,7 +59,7 @@ public class CoverFetch {
     }
 
     private static Bitmap load(Context c, String artist, String title, String key) throws Exception {
-        File dir = new File(c.getCacheDir(), "covers");
+        File dir = dir(c);
         File f = new File(dir, key + ".jpg");
         File none = new File(dir, key + ".none");
         if (f.exists()) { lastInfo = title + ": guardada en el equipo"; return decode(f); }
@@ -474,9 +474,60 @@ public class CoverFetch {
         } catch (Throwable ignored) { }
     }
 
+    /**
+     * Corsário: las carátulas van en la memoria de la app (no en el caché, que Android vacía) para verse sin internet en
+     * viajes. Lo que había en el caché se pasa una vez.
+     */
+    static File dir(Context c) {
+        File d = new File(c.getFilesDir(), "covers");
+        if (!d.exists()) {
+            File old = new File(c.getCacheDir(), "covers");
+            if (!old.exists() || !old.renameTo(d)) d.mkdirs();
+        }
+        return d;
+    }
+
+    private static final android.util.LruCache<String, Bitmap> MEM = new android.util.LruCache<String, Bitmap>(8);
+    private static final java.util.HashSet<String> GUARDANDO = new java.util.HashSet<String>();
+
+    /** La guardada de esta canción (sin internet), o null. */
+    static Bitmap cached(Context c, String artist, String title) {
+        if (artist == null || title == null) return null;
+        String k = key(artist, title);
+        Bitmap m = MEM.get(k);
+        if (m != null) return m;
+        try {
+            File f = new File(dir(c), k + ".jpg");
+            Bitmap b = f.exists() ? decode(f) : null;
+            if (b != null) MEM.put(k, b);
+            return b;
+        } catch (Throwable e) { return null; }
+    }
+
+    /** Guarda la carátula que mandó la app (en otro hilo), para la próxima vez que suene sin internet o por Bluetooth. */
+    static void remember(final Context c, final String artist, final String title, final Bitmap art) {
+        if (artist == null || title == null || art == null || art.isRecycled()) return;
+        final File d = dir(c), f = new File(d, key(artist, title) + ".jpg");
+        synchronized (GUARDANDO) { if (f.exists() || !GUARDANDO.add(f.getName())) return; }
+        final Bitmap b;
+        try {
+            int w = art.getWidth(), h = art.getHeight(), m = Math.max(w, h);
+            b = m > 400 ? Bitmap.createScaledBitmap(art, Math.max(1, w * 400 / m), Math.max(1, h * 400 / m), true) : art.copy(Bitmap.Config.ARGB_8888, false);
+        } catch (Throwable e) { return; }
+        new Thread(new Runnable() { public void run() {
+            try {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 88, o);
+                save(d, f, o.toByteArray());
+                new File(d, key(artist, title) + ".none").delete();
+            } catch (Throwable ignored) {
+            } finally { synchronized (GUARDANDO) { GUARDANDO.remove(f.getName()); } }
+        }}, "capa-guarda").start();
+    }
+
     /** Borra todo lo guardado. Devuelve cuántas carátulas había. */
     static int clear(Context c) {
-        File[] all = new File(c.getCacheDir(), "covers").listFiles();
+        File[] all = dir(c).listFiles();
         int n = 0;
         if (all != null) for (File f : all) { if (f.getName().endsWith(".jpg")) n++; f.delete(); }
         return n;

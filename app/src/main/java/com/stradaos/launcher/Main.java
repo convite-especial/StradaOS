@@ -215,6 +215,8 @@ public class Main extends Activity {
             try { if (nossa || CarPhoto.load(this) == null) CarPhoto.save(this, CarroView.foto(this, DiarioActivity.acento(this))); } catch (Throwable ignored) { }
         }
         // Corsário: «Ir a…» busca y navega en el mapa de StradaOS (Waze se traba en la multimídia); se puede cambiar en Ajustes
+        // Corsário: las carátulas que faltan se buscan con internet y quedan guardadas para verse sin señal
+        if (!prefs.getBoolean("corsario_capa_v1", false)) prefs.edit().putBoolean("corsario_capa_v1", true).putBoolean("cover_online", true).apply();
         if (!prefs.getBoolean("corsario_nav_v1", false)) prefs.edit().putBoolean("corsario_nav_v1", true).putString("nav_app", "internal").apply();
         h.postDelayed(acharMapa, 3000);
         Mirage.init(this, prefs);
@@ -16308,6 +16310,14 @@ public class Main extends Activity {
             Posto.ligado(prefs), new IntCb() { public void on(int i) { prefs.edit().putBoolean("posto_auto", i == 1).apply(); showSettings(settingsCat); }});
         row(di, "Probar la pregunta", "Hace la pregunta ahora, como al salir de una gasolinera", null, new Runnable() { public void run() {
             Posto.perguntar(Main.this, "Teste");
+        }});
+        final String motorVoz = Voz.motor(this);
+        toggle(di, "Voz natural", motorVoz != null ? I18n.t("Usando el motor instalado:") + " " + motorVoz
+                : "Instala un motor de voz neural (sherpa-onnx con voz Piper pt_BR) y StradaOS lo usa solo",
+            prefs.getBoolean("voz_natural", true), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("voz_natural", i == 1).apply(); Nav.shutdownTts(); showSettings(settingsCat); }});
+        row(di, "Probar la voz", "Dice una frase con la voz que se está usando", null, new Runnable() { public void run() {
+            Nav.speakRaw(Main.this, "Olá! Esta é a voz do Corsário. Abasteceu? Quanto?");
         }});
         LinearLayout gi = section(body, "Cuentarrevoluciones estimado");
         toggle(gi, "Cuentarrevoluciones en el inicio", "Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio",

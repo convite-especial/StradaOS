@@ -2462,3 +2462,8 @@ Cuentarrevoluciones en el inicio	Tachometer on the home screen
 Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio	Below the Corsa: RPM estimated from GPS speed and the guessed gear, with a shift light
 Punto de cambio	Shift point
 ✕  Cerrar	✕  Close
+Voz natural	Natural voice
+Usando el motor instalado:	Using the installed engine:
+Instala un motor de voz neural (sherpa-onnx con voz Piper pt_BR) y StradaOS lo usa solo	Install a neural voice engine (sherpa-onnx with a Piper voice) and StradaOS uses it by itself
+Probar la voz	Test the voice
+Dice una frase con la voz que se está usando	Says a sentence with the voice in use

@@ -305,6 +305,8 @@ public class MediaWatcher {
                 if (art == null) art = arteUri(m);
                 if (art == null) art = MediaListener.arte(current.getPackageName());   // Corsário: la de la notificación
                 if (art == null) art = arteWeb(m);                                      // con internet: el enlace
+                if (art == null) art = CoverFetch.cached(ctx, t.artist, t.title);       // guardada de otra vez
+                else CoverFetch.remember(ctx, t.artist, t.title, art);                  // para verla sin internet
                 t.art = art;
                 t.artSet = true;
             }

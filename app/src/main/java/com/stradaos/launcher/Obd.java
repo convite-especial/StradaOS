@@ -1125,7 +1125,7 @@ public class Obd {
             tts = new TextToSpeech(app, new TextToSpeech.OnInitListener() { public void onInit(int st) {
                 ttsReady = st == TextToSpeech.SUCCESS;
                 if (ttsReady) try { tts.setLanguage(I18n.loc); ttsLoc = I18n.loc; } catch (Throwable ignored) { }
-            }});
+            }}, Voz.motor(app));
         } catch (Throwable t) { log("sin voz: " + t); }
     }
 

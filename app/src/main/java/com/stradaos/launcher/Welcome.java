@@ -299,7 +299,7 @@ final class Welcome extends View {
         }
 
         private void create() {
-            try { tts = new TextToSpeech(app, this); }
+            try { tts = new TextToSpeech(app, this, Voz.motor(app)); }
             catch (Throwable e) { voiceNote = "No se encontró una voz en esta pantalla"; tts = null; }
         }
 

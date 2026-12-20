@@ -2461,3 +2461,8 @@ Cuentarrevoluciones en el inicio	Conta-giros na tela inicial
 Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio	Embaixo do Corsa: RPM estimado pela velocidade do GPS e a marcha adivinhada, com luz de troca
 Punto de cambio	Ponto de troca
 ✕  Cerrar	✕  Fechar
+Voz natural	Voz natural
+Usando el motor instalado:	Usando o motor instalado:
+Instala un motor de voz neural (sherpa-onnx con voz Piper pt_BR) y StradaOS lo usa solo	Instale um motor de voz neural (sherpa-onnx com voz Piper pt_BR) e o StradaOS usa ele sozinho
+Probar la voz	Testar a voz
+Dice una frase con la voz que se está usando	Fala uma frase com a voz que está sendo usada

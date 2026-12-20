@@ -73,7 +73,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         u = Math.min(dm.widthPixels / 1280f, dm.heightPixels / 720f) * 1.0f;
         if (u <= 0) u = 1;
         acento = acento(this);
-        tts = new TextToSpeech(this, this);
+        tts = new TextToSpeech(this, this, Voz.motor(this));
         build();
         lerPergunta(getIntent());
         if (!daPergunta && getIntent() != null && getIntent().getBooleanExtra("ouvir", false))

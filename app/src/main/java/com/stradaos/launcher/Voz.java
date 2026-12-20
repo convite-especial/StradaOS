@@ -40,6 +40,20 @@ final class Voz {
         void fim(String erro);           // null = listo
     }
 
+    /**
+     * Voz natural sin internet: si está instalado un motor de voz neural (sherpa-onnx con Piper, SherpaTTS), StradaOS
+     * habla con él aunque el sistema no deje elegirlo como predeterminado; si no, null = el motor del sistema.
+     */
+    static final String[] MOTORES = {"com.k2fsa.sherpa.onnx.tts.engine", "org.woheller69.ttsengine"};
+
+    static String motor(Context c) {
+        if (!Obd.prefs(c).getBoolean("voz_natural", true)) return null;
+        for (String m : MOTORES) {
+            try { c.getPackageManager().getPackageInfo(m, 0); return m; } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
     static boolean pode() { return android.os.Build.VERSION.SDK_INT >= 21; }
 
     static File pasta(Context c) { return new File(c.getFilesDir(), PASTA); }

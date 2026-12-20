@@ -2427,7 +2427,7 @@ public class Nav {
                         if (tts != null) initTask.run();
                         else UI.post(initTask);
                     }
-                });
+                }, Voz.motor(app));
             } else if (ttsReady) {
                 doSpeak(app, text);
             }
