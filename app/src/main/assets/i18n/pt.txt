@@ -2454,3 +2454,9 @@ Preguntar en la gasolinera	Perguntar no posto
 Si el auto se queda más de 2 minutos en una gasolinera del mapa sin conexión, al salir pregunta cuánto cargaste	Se o carro ficar mais de 2 minutos num posto do mapa offline, ao sair pergunta quanto você abasteceu
 Probar la pregunta	Testar a pergunta
 Hace la pregunta ahora, como al salir de una gasolinera	Faz a pergunta agora, como ao sair de um posto
+RPM estimadas	RPM estimado
+CAMBIA	TROCA
+Cuentarrevoluciones estimado	Conta-giros estimado
+Cuentarrevoluciones en el inicio	Conta-giros na tela inicial
+Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio	Embaixo do Corsa: RPM estimado pela velocidade do GPS e a marcha adivinhada, com luz de troca
+Punto de cambio	Ponto de troca

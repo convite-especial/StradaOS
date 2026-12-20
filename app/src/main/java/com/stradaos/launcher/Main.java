@@ -2418,6 +2418,18 @@ public class Main extends Activity {
             if (oilHome) buildOilStrip(box, 10, bh - barH - 6, 256, barH);
         }
         if (oilHome && speedo == 0) buildOilBadge(box, 0, 0);
+        // Corsário: con el Corsa vivo, el conta-giros estimado ocupa el recuadro de la velocidad
+        giroView = null;
+        if (carSpeed && corsaVivo() && GiroView.ligado(prefs)) {
+            float bh = 118 + gx, gH = oilHome && speedo > 0 ? bh - 32 - 10 : bh - 6;
+            if (oilHome && speedo == 0) { box.removeAllViews(); oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null; }
+            lbl.setVisibility(View.GONE);
+            sv.setVisibility(View.GONE);
+            g.setVisibility(View.GONE);
+            if (carGauge != null) { box.removeView(carGauge); carGauge = null; }
+            giroView = novoGiro();
+            place(box, giroView, 6, 3, 264, gH);
+        }
         if (!oilHome) { oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null; }
         // Oculta: se arma igual (la velocidad y el aceite siguen actualizándose sin fallar) pero no se muestra.
         if (!showCar) board.removeView(card);
@@ -5253,7 +5265,12 @@ public class Main extends Activity {
         sv.addView(speedTv);
         sv.addView(unit);
         carGauge = null;
-        if (carSpeed && speedo > 0) {
+        giroView = null;
+        if (carSpeed && corsaVivo() && GiroView.ligado(prefs)) {
+            giroView = novoGiro();
+            float gx = sk * (top + gh / 2) / hh;
+            place(card, giroView, 10 + gx, top, w - 20 - gx, gh);
+        } else if (carSpeed && speedo > 0) {
             carGauge = new Gauge(this, s);
             carGauge.setColors(RED, TEXT, SOFT);
             carGauge.setUnit(useMph());
@@ -13452,6 +13469,7 @@ public class Main extends Activity {
         float v = conv;
         speedTv.setText(ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--");
         if (carGauge != null) carGauge.setSpeed(kmh < 2 ? 0 : v, ok);
+        if (giroView != null) giroView.velocidade(kmh < 2 ? 0 : kmh, kmh < 2 ? 0 : v, ok);
         if (mapGauge != null) mapGauge.setSpeed(kmh < 2 ? 0 : v, ok);
         if (faroGauge != null) {
             faroGauge.setSpeed(kmh < 2 ? 0 : v, ok);
@@ -16238,6 +16256,18 @@ public class Main extends Activity {
         row(di, "Probar la pregunta", "Hace la pregunta ahora, como al salir de una gasolinera", null, new Runnable() { public void run() {
             Posto.perguntar(Main.this, "Teste");
         }});
+        LinearLayout gi = section(body, "Cuentarrevoluciones estimado");
+        toggle(gi, "Cuentarrevoluciones en el inicio", "Debajo del Corsa: RPM estimadas con la velocidad del GPS y la marcha adivinada, con luz de cambio",
+            GiroView.ligado(prefs), new IntCb() { public void on(int i) { prefs.edit().putBoolean("giro_on", i == 1).apply(); rebuild(); showSettings(settingsCat); }});
+        final Giro gt = new Giro();
+        gt.troca = GiroView.troca(prefs);
+        row(gi, "Punto de cambio", gt.tabela(), Math.round(gt.troca) + " rpm", new Runnable() { public void run() {
+            float t = GiroView.troca(prefs) + 250;
+            if (t > 4000) t = 2000;
+            prefs.edit().putFloat("giro_troca", t).apply();
+            rebuild();
+            showSettings(settingsCat);
+        }});
         LinearLayout mt = section(body, "Mantenimientos");
         row(mt, "Aceite, filtros, SOAT y más", "Ahora están en su propia sección", null, new Runnable() { public void run() { showSettings(C_MAINT); } });
     }
@@ -17364,6 +17394,17 @@ public class Main extends Activity {
     static final int CORSA_FOTO_V = 4;
 
     /** Corsário: el Corsa animado en el recuadro del vehículo (si la foto es la que puso StradaOS). */
+    private GiroView giroView;
+    private boolean corsaVivo() {
+        return !prefs.getBoolean("corsario_foto_propria", false) && prefs.getBoolean("corsario_foto_auto", false) && CarPhoto.load(this) != null;
+    }
+    private GiroView novoGiro() {
+        GiroView v = new GiroView(this);
+        v.acento = DiarioActivity.acento(this);
+        v.texto = TEXT;
+        v.unidade(useMph());
+        return v;
+    }
     private View carroVivo() {
         if (prefs.getBoolean("corsario_foto_propria", false) || !prefs.getBoolean("corsario_foto_auto", false)) return null;
         try {
