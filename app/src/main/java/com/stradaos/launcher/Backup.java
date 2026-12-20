@@ -343,6 +343,11 @@ public class Backup {
      * Reemplaza la configuración por la de la copia. Devuelve null si salió bien, o el motivo (en español, se
      * traduce al mostrarlo). No toca nada si el archivo no sirve.
      */
+    /** Ajustes propios del Corsário. */
+    static boolean corsario(String k) {
+        return k.startsWith("corsario_") || k.startsWith("diario_") || k.startsWith("posto_") || k.startsWith("giro_");
+    }
+
     static String apply(Context c, String json) {
         JSONObject root, pr;
         try {
@@ -355,11 +360,14 @@ public class Backup {
             SharedPreferences p = c.getSharedPreferences("launcher", 0);
             SharedPreferences.Editor e = p.edit();
             // se quita lo actual (menos lo propio de este equipo) y se pone lo de la copia
-            for (String k : p.getAll().keySet()) if (!skip(k)) e.remove(k);
+            // Corsário: una copia del StradaOS original no trae lo del Corsário (Corsa, Diario, conta-giros): se queda lo de ahora
+            boolean deFora = !pr.has("corsario_foto_v");
+            boolean manterFoto = deFora && p.getBoolean("corsario_foto_auto", false) && !p.getBoolean("corsario_foto_propria", false);
+            for (String k : p.getAll().keySet()) if (!skip(k) && !(deFora && corsario(k))) e.remove(k);
             Iterator<String> it = pr.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                if (skip(k)) continue;
+                if (skip(k) || (deFora && corsario(k))) continue;
                 JSONObject o = pr.optJSONObject(k);
                 if (o == null) continue;
                 String t = o.optString("t");
@@ -387,7 +395,7 @@ public class Backup {
                 while (ik.hasNext()) { String n = ik.next(); icons.put(n, Base64.decode(ic.getString(n), Base64.DEFAULT)); }
             }
             if (!e.commit()) return "No se pudo guardar la configuración";
-            if (data != null && data.length > 0) {
+            if (data != null && data.length > 0 && !manterFoto) {
                 FileOutputStream os = new FileOutputStream(new File(c.getFilesDir(), CarPhoto.FILE));
                 try { os.write(data); } finally { os.close(); }
             }
