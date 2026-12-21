@@ -18669,7 +18669,9 @@ public class Main extends Activity {
             final List<ResolveInfo> l = new ArrayList<ResolveInfo>();
             try {
                 for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
-                    if (!getPackageName().equals(r.activityInfo.packageName)) l.add(r);
+                    if (!getPackageName().equals(r.activityInfo.packageName) || r.activityInfo.name.endsWith(".DiarioActivity")) l.add(r);
+                // Corsário: la misma regla que loadApps (con el Diario); si no, la firma nunca coincidía y la caja se
+                // rearmaba sin parar (el toque en una app se perdía entre una caja y la siguiente)
                 if (l.isEmpty() || appsSig(l).equals(appsSig)) return;
                 for (ResolveInfo r : l) nameOf(r);
             } catch (Throwable e) { return; }
@@ -19519,7 +19521,6 @@ public class Main extends Activity {
         final TextView titleTv = title;
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
-                android.util.Log.i("StradaCaixa", "toque no app " + p + " movendo=" + (moving[0] != null));
                 if (moving[0] != null) {
                     // modo «Mover»: la app elegida pasa al lugar tocado
                     ResolveInfo m = moving[0];
@@ -19584,15 +19585,6 @@ public class Main extends Activity {
         drawer.addView(grid, glp);
 
         root.addView(drawer, new FrameLayout.LayoutParams(-1, -1));
-        if (getPackageName().endsWith(".debug")) {
-            drawer.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View v, MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) android.util.Log.i("StradaCaixa", "toque no fundo da caixa " + e.getX() + "," + e.getY());
-                return false;
-            }});
-            StringBuilder b = new StringBuilder();
-            for (int i = 0; i < root.getChildCount(); i++) { View c = root.getChildAt(i); b.append(i).append(':').append(c.getClass().getSimpleName()).append(c == drawer ? "(caixa)" : "").append(" z=").append(SDK >= 21 ? c.getZ() : 0).append(' '); }
-            android.util.Log.i("StradaCaixa", "filhos: " + b);
-        }
     }
 
     // ── 2.54: tamaño de la caja de apps ──

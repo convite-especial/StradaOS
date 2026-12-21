@@ -34,7 +34,7 @@ adb shell am start -n $ACT >/dev/null; sleep 5
 adb shell input tap 1161 655; sleep 4
 adb logcat -c
 adb shell input tap 330 170; sleep 5
-adb logcat -d -s StradaCaixa:* | tail -20
+adb logcat -d -s StradaCaixa:* | tail -5
 adb shell dumpsys activity top | grep -E "View|Layout|Grid|Main" | head -80
 shot a4-depois-do-toque-2o-app
 echo "depois 2: $(top)"
@@ -59,3 +59,4 @@ adb shell "run-as $PKG cat shared_prefs/launcher.xml" > $OUT/prefs-final.xml 2>/
 # fotos para o repositório (daqui, para não depender do passo seguinte)
 ( cd $OUT && git init -q -b fotos && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git add -A && git commit -q -m fotos && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:bugs-corsario ) || true
 exit 0
+# v2
