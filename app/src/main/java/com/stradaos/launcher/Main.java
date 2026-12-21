@@ -217,6 +217,21 @@ public class Main extends Activity {
         // Corsário: «Ir a…» busca y navega en el mapa de StradaOS (Waze se traba en la multimídia); se puede cambiar en Ajustes
         // Corsário: las carátulas que faltan se buscan con internet y quedan guardadas para verse sin señal
         if (!prefs.getBoolean("corsario_capa_v1", false)) prefs.edit().putBoolean("corsario_capa_v1", true).putBoolean("cover_online", true).apply();
+        // Corsário: si se cerró solo dos veces seguidas al abrir (p. ej. tras cambiar el tema o el diseño), vuelve al
+        // diseño de fábrica en vez de quedar trabado (antes había que borrar todos los datos). Lo demás no se toca.
+        if (prefs.getInt("crash_seq", 0) >= 2) {
+            prefs.edit().remove("crash_seq").remove("premium_theme").remove("player_side").remove("dock_mode")
+                .remove("rail_side").remove("center_card").remove("prem_map_only").remove("speedo").remove("map_gauge")
+                .remove("dock_count").remove("dock_icon_size").remove("dock_style").remove("font_size").putBoolean("corsario_seguro", true).commit();
+            Guard.log("Se cerró dos veces seguidas al abrir: se volvió al diseño de fábrica");
+        }
+        h.postDelayed(new Runnable() { public void run() {
+            prefs.edit().remove("crash_seq").apply();      // abrió y siguió andando: el contador vuelve a cero
+            if (prefs.getBoolean("corsario_seguro", false)) {
+                prefs.edit().remove("corsario_seguro").apply();
+                toast("StradaOS se cerró solo y volvió al diseño de fábrica. Lo demás de los ajustes sigue igual.");
+            }
+        }}, 20000);
         // Corsário: visual recomendado (km/h, relógio 24 h, só o botão do Android Auto, barra de baixo mais baixa)
         if (!prefs.getBoolean("corsario_visual_v1", false)) {
             SharedPreferences.Editor e = prefs.edit().putBoolean("corsario_visual_v1", true);

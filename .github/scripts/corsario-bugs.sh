@@ -20,42 +20,23 @@ go idioma:pt 6
 adb shell am start -n $ACT >/dev/null; sleep 8
 adb logcat -c
 shot a1-inicio
-# ---- 1) caixa de apps pelo botão do dock (texto «Apps»)
-dump() { adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; adb pull /data/local/tmp/ui.xml ui.xml >/dev/null 2>&1; }
-pos() { python3 - "$1" <<'PY'
-import re,sys,os
-s=open('ui.xml',encoding='utf-8').read() if os.path.exists('ui.xml') else ''
-m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%re.escape(sys.argv[1]),s)
-print('%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else '')
-PY
-}
-dump; P=$(pos Apps); echo "Apps em: $P"; [ -z "$P" ] && P="1161 680"
-adb shell input tap $P; sleep 4
+# ---- 1) caixa de apps: botão Apps do dock (barra compacta) e depois o 1º app da grade
+adb shell input tap 1161 655; sleep 4
 shot a2-caixa-de-apps
-dump; cp ui.xml $OUT/ui-caixa.xml
-P=$(pos Ajustes); [ -z "$P" ] && P=$(pos Settings); [ -z "$P" ] && P=$(pos Configurações); echo "app Ajustes/Configurações em: $P"
-python3 - <<'PY' > $OUT/apps-na-caixa.txt
-import re,os
-s=open('ui.xml',encoding='utf-8').read() if os.path.exists('ui.xml') else ''
-for m in re.finditer(r'text="([^"]+)"[^>]*bounds="([^"]+)"',s): print(m[1],m[2])
-PY
-head -40 $OUT/apps-na-caixa.txt
-# toca no 1º ícone de app que achar (qualquer texto que não seja do inicio)
-Q=$(python3 - <<'PY'
-import re,os
-s=open('ui.xml',encoding='utf-8').read() if os.path.exists('ui.xml') else ''
-for m in re.finditer(r'text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
-    t=m[1]
-    if t in ('Calculator','Calculadora','Calendar','Agenda','Clock','Relógio','Contacts','Contatos','Files','Arquivos','Chrome','Câmera','Camera'):
-        print('%d %d %s'%((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2,t)); break
-PY
-)
-echo "toque em: $Q"
-if [ -n "$Q" ]; then set -- $Q; adb shell input tap $1 $2; sleep 5; shot a3-depois-do-toque; top; fi
+echo "antes: $(top)"
+adb shell input tap 110 170; sleep 5
+shot a3-depois-do-toque-1o-app
+echo "depois: $(top)"
+adb shell input keyevent 3; sleep 3
+adb shell am start -n $ACT >/dev/null; sleep 5
+adb shell input tap 1161 655; sleep 4
+adb shell input tap 330 170; sleep 5
+shot a4-depois-do-toque-2o-app
+echo "depois 2: $(top)"
 adb shell input keyevent 3; sleep 3
 adb shell am start -n $ACT >/dev/null; sleep 5
 # ---- 2) temas
-for t in "tema-premium:aurora" "tema-premium:cobalto" "lic-prueba:1" "tema-premium:faro" "tema-premium:carbono" "tema-premium:cards" "tema-premium:cockpit" "tema-premium:mirage" "tema-premium:cristal" "tema-premium:" "tema:claro" "tema:oscuro"; do
+for t in "tema-premium:aurora" "tema-premium:cobalto" "tema-premium:" "diseno:izq" "diseno:lateral" "diseno:normal" "diseno:velo-1" "diseno:velo-2" "diseno:base" "tema:claro" "tema:oscuro"; do
   adb logcat -c
   go "$t" 8
   echo "== $t: $(vivo)"
@@ -68,4 +49,6 @@ for t in "tema-premium:aurora" "tema-premium:cobalto" "lic-prueba:1" "tema-premi
   [ -s "$OUT/crash-$n.txt" ] && { echo "   CRASH:"; head -25 "$OUT/crash-$n.txt"; }
 done
 adb shell "run-as $PKG cat shared_prefs/launcher.xml" > $OUT/prefs-final.xml 2>/dev/null
+# fotos para o repositório (daqui, para não depender do passo seguinte)
+( cd $OUT && git init -q -b fotos && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git add -A && git commit -q -m fotos && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:bugs-corsario ) || true
 exit 0

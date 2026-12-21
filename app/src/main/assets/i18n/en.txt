@@ -2467,3 +2467,4 @@ Usando el motor instalado:	Using the installed engine:
 Instala un motor de voz neural (sherpa-onnx con voz Piper pt_BR) y StradaOS lo usa solo	Install a neural voice engine (sherpa-onnx with a Piper voice) and StradaOS uses it by itself
 Probar la voz	Test the voice
 Dice una frase con la voz que se está usando	Says a sentence with the voice in use
+StradaOS se cerró solo y volvió al diseño de fábrica. Lo demás de los ajustes sigue igual.	StradaOS closed by itself and went back to the default layout. The rest of your settings stay the same.

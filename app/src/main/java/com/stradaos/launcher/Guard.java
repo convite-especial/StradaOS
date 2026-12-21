@@ -41,6 +41,11 @@ public class Guard {
                     e.printStackTrace(new PrintWriter(sw));
                     log("CIERRE INESPERADO en el hilo «" + t.getName() + "»\n" + cut(sw.toString(), 6000));
                 } catch (Throwable ignored) { }
+                // Corsário: cuenta los cierres seguidos al abrir (Main vuelve al diseño de fábrica si se repite)
+                try {
+                    android.content.SharedPreferences p = app.getSharedPreferences("launcher", 0);
+                    p.edit().putInt("crash_seq", p.getInt("crash_seq", 0) + 1).commit();
+                } catch (Throwable ignored) { }
                 if (prev != null) prev.uncaughtException(t, e);
             }
         });
