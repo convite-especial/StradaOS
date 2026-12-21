@@ -1,0 +1,55 @@
+name: Corsário - caça-bugs
+
+# Compila a versão de teste do Corsário, abre num emulador 1280x720 (como a multimídia) e tira fotos da tela inicial,
+# do mapa em tela cheia e do Diário de Bordo. As fotos vão para a branch «fotos-corsario».
+on:
+  push:
+    branches: [corsario]
+    paths: ['.github/workflows/corsario-bugs.yml', '.github/scripts/corsario-bugs.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar (versão de teste)
+        env:
+          CORSARIO_BUILD: 1
+          CORSARIO_X86: 1
+        run: ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/*.apk teste.apk
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1280x720
+          emulator-boot-timeout: 900
+          script: bash .github/scripts/corsario-bugs.sh
+      - name: Subir as fotos
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd fotos
+          git init -q -b fotos
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Fotos do Corsário de ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:bugs-corsario
