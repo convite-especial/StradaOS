@@ -18787,6 +18787,7 @@ public class Main extends Activity {
             startActivity(i);
             markUsed(r.activityInfo.packageName);
         } catch (Exception e) {
+            android.util.Log.w("StradaCaixa", "não abriu " + r.activityInfo.packageName + ": " + e);
             toast("No se pudo abrir la app");
         }
     }
@@ -19518,6 +19519,7 @@ public class Main extends Activity {
         final TextView titleTv = title;
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
+                android.util.Log.i("StradaCaixa", "toque no app " + p + " movendo=" + (moving[0] != null));
                 if (moving[0] != null) {
                     // modo «Mover»: la app elegida pasa al lugar tocado
                     ResolveInfo m = moving[0];
@@ -19582,6 +19584,15 @@ public class Main extends Activity {
         drawer.addView(grid, glp);
 
         root.addView(drawer, new FrameLayout.LayoutParams(-1, -1));
+        if (getPackageName().endsWith(".debug")) {
+            drawer.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) android.util.Log.i("StradaCaixa", "toque no fundo da caixa " + e.getX() + "," + e.getY());
+                return false;
+            }});
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < root.getChildCount(); i++) { View c = root.getChildAt(i); b.append(i).append(':').append(c.getClass().getSimpleName()).append(c == drawer ? "(caixa)" : "").append(" z=").append(SDK >= 21 ? c.getZ() : 0).append(' '); }
+            android.util.Log.i("StradaCaixa", "filhos: " + b);
+        }
     }
 
     // ── 2.54: tamaño de la caja de apps ──

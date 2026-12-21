@@ -24,18 +24,24 @@ shot a1-inicio
 adb shell input tap 1161 655; sleep 4
 shot a2-caixa-de-apps
 echo "antes: $(top)"
+adb logcat -c
 adb shell input tap 110 170; sleep 5
+adb logcat -d -s StradaCaixa:* ActivityTaskManager:I ActivityManager:I | tail -30
 shot a3-depois-do-toque-1o-app
 echo "depois: $(top)"
 adb shell input keyevent 3; sleep 3
 adb shell am start -n $ACT >/dev/null; sleep 5
 adb shell input tap 1161 655; sleep 4
+adb logcat -c
 adb shell input tap 330 170; sleep 5
+adb logcat -d -s StradaCaixa:* | tail -20
+adb shell dumpsys activity top | grep -E "View|Layout|Grid|Main" | head -80
 shot a4-depois-do-toque-2o-app
 echo "depois 2: $(top)"
 adb shell input keyevent 3; sleep 3
 adb shell am start -n $ACT >/dev/null; sleep 5
 # ---- 2) temas
+if [ -n "$TEMAS" ]; then
 for t in "tema-premium:aurora" "tema-premium:cobalto" "tema-premium:" "diseno:izq" "diseno:lateral" "diseno:normal" "diseno:velo-1" "diseno:velo-2" "diseno:base" "tema:claro" "tema:oscuro"; do
   adb logcat -c
   go "$t" 8
@@ -48,6 +54,7 @@ for t in "tema-premium:aurora" "tema-premium:cobalto" "tema-premium:" "diseno:iz
   adb logcat -d | grep -A25 -E "FATAL EXCEPTION|AndroidRuntime: java|Process: $PKG" | head -60 > "$OUT/crash-$n.txt"
   [ -s "$OUT/crash-$n.txt" ] && { echo "   CRASH:"; head -25 "$OUT/crash-$n.txt"; }
 done
+fi
 adb shell "run-as $PKG cat shared_prefs/launcher.xml" > $OUT/prefs-final.xml 2>/dev/null
 # fotos para o repositório (daqui, para não depender do passo seguinte)
 ( cd $OUT && git init -q -b fotos && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git add -A && git commit -q -m fotos && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:bugs-corsario ) || true
