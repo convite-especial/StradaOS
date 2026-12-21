@@ -217,6 +217,15 @@ public class Main extends Activity {
         // Corsário: «Ir a…» busca y navega en el mapa de StradaOS (Waze se traba en la multimídia); se puede cambiar en Ajustes
         // Corsário: las carátulas que faltan se buscan con internet y quedan guardadas para verse sin señal
         if (!prefs.getBoolean("corsario_capa_v1", false)) prefs.edit().putBoolean("corsario_capa_v1", true).putBoolean("cover_online", true).apply();
+        // Corsário: visual recomendado (km/h, relógio 24 h, só o botão do Android Auto, barra de baixo mais baixa)
+        if (!prefs.getBoolean("corsario_visual_v1", false)) {
+            SharedPreferences.Editor e = prefs.edit().putBoolean("corsario_visual_v1", true);
+            if ("auto".equals(prefs.getString("speed_unit", "auto"))) e.putString("speed_unit", "kmh");
+            if ("auto".equals(prefs.getString("clock", "auto"))) e.putString("clock", "24");
+            if (!prefs.contains("conn_buttons")) e.putString("conn_buttons", "aa");
+            if ("normal".equals(prefs.getString("dock_mode", "normal"))) e.putString("dock_mode", "compact");
+            e.apply();
+        }
         if (!prefs.getBoolean("corsario_nav_v1", false)) prefs.edit().putBoolean("corsario_nav_v1", true).putString("nav_app", "internal").apply();
         h.postDelayed(acharMapa, 3000);
         Mirage.init(this, prefs);

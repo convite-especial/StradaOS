@@ -27,6 +27,7 @@ final class CarroView extends View {
     // dónde están las luces en la imagen
     static final float[] FAROL_PERTO = {205, 251}, FAROL_LONGE = {36, 211}, MILHA = {172, 338}, LANTERNA = {688, 136};
 
+    private static final android.graphics.ColorFilter RODA_ESCURA = new android.graphics.LightingColorFilter(0xFFB4B4B8, 0);
     private static Bitmap corpo;
     private static Bitmap[] rodas;
 
@@ -98,13 +99,13 @@ final class CarroView extends View {
         try {
             Context c = getContext();
             StringBuilder b = new StringBuilder();
-            if (Diario.pendente(c) != null) b.append("⛽ Abastecimento pendente · toque no microfone");
+            if (Diario.pendente(c) != null) b.append("Abastecimento pendente · toque no microfone");
             else {
                 double aut = Diario.autonomia(c);
-                if (!Double.isNaN(aut)) b.append("⛽ ≈ ").append(Diario.num(aut, 0)).append(" km");
+                if (!Double.isNaN(aut)) b.append("Autonomia ≈ ").append(Diario.num(aut, 0)).append(" km");
                 Diario.Media m = Diario.media(c, Diario.ultimoCombustivel(c));
                 if (!Double.isNaN(m.kmPorL)) b.append(b.length() > 0 ? "  ·  " : "").append(Diario.num(m.kmPorL, 1)).append(" km/L");
-                if (b.length() == 0) b.append("Diário de Bordo · toque no microfone ao abastecer");
+                if (b.length() == 0) b.append("Diário de Bordo");
             }
             linha = b.toString();
         } catch (Throwable e) { linha = ""; }
@@ -157,7 +158,7 @@ final class CarroView extends View {
             giro = (giro + (kmh / 3.6f) / 0.29f * dt * 57.3f) % 360;
         }
         ultimo = t;
-        float faixa = resumo ? Math.min(getHeight() * 0.22f, 26 * getResources().getDisplayMetrics().density) : 0;
+        float faixa = resumo ? Math.min(getHeight() * 0.27f, 40 * getResources().getDisplayMetrics().density) : 0;   // micrófono grande: se acierta andando
         float sc = Math.min(getWidth() / W, (getHeight() - faixa) / H);
         if (resumo) farol = noite();
         c.save();
@@ -197,7 +198,9 @@ final class CarroView extends View {
         if (corpo == null || rodas == null) return;
         int quadro = ((int) (giro / 45f)) & 7;
         p.setShader(null); p.setMaskFilter(null); p.setColor(0xFF000000);   // opaco: el color de la sombra dejaba el auto al 60 %
+        p.setColorFilter(RODA_ESCURA);          // las llantas salían casi blancas: un poco más oscuras, como el gris de la lata
         c.drawBitmap(rodas[quadro], RODA_X, RODA_Y, p);
+        p.setColorFilter(null);
         c.drawBitmap(corpo, 0, 0, p);
 
         if (farol) {
@@ -238,7 +241,7 @@ final class CarroView extends View {
         p.setStyle(Paint.Style.FILL);
         // texto
         p.setColor(0xE6FFFFFF);
-        p.setTextSize(Math.min(r * 0.95f, 13 * d));
+        p.setTextSize(Math.min(r * 0.8f, 15 * d));
         p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
         String s = linha();
         float maxW = mic.left - 8 * d;

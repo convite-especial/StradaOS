@@ -230,10 +230,10 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         dl.leftMargin = px(22);
         corpo.addView(dir, dl);
 
-        TextView mic = tv("🎤  FALAR ABASTECIMENTO", 22, Color.BLACK, true);
+        TextView mic = tv("FALAR ABASTECIMENTO", 22, Color.BLACK, true);
         mic.setGravity(Gravity.CENTER);
         GradientDrawable mg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{clarear(acento, 0.25f), acento});
+            new int[]{clarear(acento, 0.10f), acento});
         mg.setCornerRadius(18 * u);
         mic.setBackground(mg);
         mic.setPadding(px(10), px(22), px(10), px(22));
@@ -242,7 +242,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
         TextView dica = tv("Ex.: «abasteci cem reais, gasolina a seis e vinte» · «enchi o tanque, quarenta litros de etanol a quatro e trinta»", 14, DIM, false);
         dica.setPadding(px(4), px(8), px(4), px(4));
         dir.addView(dica);
-        TextView dig = tv("⌨  Digitar", 16, GOLD, true);
+        TextView dig = tv("Digitar", 16, GOLD, true);
         dig.setPadding(px(4), px(4), px(4), px(10));
         dig.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { atual = null; digitar(); } });
         dir.addView(dig);
@@ -306,12 +306,12 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
 
         Diario.Entrada p = Diario.pendente(this);
         tPend.setVisibility(p == null ? View.GONE : View.VISIBLE);
-        if (p != null) tPend.setText("⛽  Abastecimento pendente de " + data(p.quando) + " — toque e fale quanto foi");
+        if (p != null) tPend.setText("Abastecimento pendente de " + data(p.quando) + " — toque e fale quanto foi");
 
         double pg = Diario.ultimoPreco(this, "gasolina"), pe = Diario.ultimoPreco(this, "etanol");
         String cmp = Diario.compensaEtanol(this, pg, pe);
-        tCompensa.setText(cmp != null ? "⚖  " + cmp
-            : "⚖  Compensa etanol? Fale o preço dos dois quando abastecer, ou toque aqui para comparar agora.");
+        tCompensa.setText(cmp != null ? cmp
+            : "Compensa etanol? Fale o preço dos dois quando abastecer, ou toque aqui para comparar agora.");
         tCompensa.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { comparar(); } });
 
         lista.removeAllViews();
@@ -383,10 +383,10 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
     }
 
     private void ouvirOffline() {
-        tOuvindo.setText("🎤  Pode falar…\nex.: cem reais, gasolina a seis e vinte");
+        tOuvindo.setText("Pode falar…\nex.: cem reais, gasolina a seis e vinte");
         tOuvindo.setVisibility(View.VISIBLE);
         Voz.ouvir(this, new Voz.Ouvinte() {
-            public void parcial(String t) { tOuvindo.setText("🎤  " + t); }
+            public void parcial(String t) { tOuvindo.setText(t); }
             public void fim(String t) {
                 tOuvindo.setVisibility(View.GONE);
                 if (t == null || t.trim().length() == 0) {
@@ -595,7 +595,7 @@ public class DiarioActivity extends Activity implements TextToSpeech.OnInitListe
                     double pg = Double.parseDouble(g.getText().toString().replace(',', '.'));
                     double pe = Double.parseDouble(e.getText().toString().replace(',', '.'));
                     String r = Diario.compensaEtanol(DiarioActivity.this, pg, pe);
-                    if (r != null) { tCompensa.setText("⚖  " + r); falar(r); }
+                    if (r != null) { tCompensa.setText(r); falar(r); }
                 } catch (Throwable ignored) { }
             }}).setNegativeButton("Cancelar", null).show();
     }

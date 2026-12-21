@@ -41,6 +41,7 @@ print('%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else '')
 PY
 )
 echo "botão tela cheia: $B"
+[ -z "$B" ] && B="728 111"   # onde o botão fica na tela 1280x720
 if [ -n "$B" ]; then adb shell input tap $B; sleep 6; shot 3-mapa-tela-cheia; adb shell input keyevent 4; sleep 3; fi
 echo 0 > /tmp/vel; sleep 5
 adb shell am start -n $PKG/com.stradaos.launcher.DiarioActivity >/dev/null; sleep 8

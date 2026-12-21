@@ -31,7 +31,7 @@ final class GiroView extends View {
     private float mostrada;          // velocidad en la unidad de la pantalla
     private boolean ok;
     private float agulha = Giro.RALENTI;
-    private long ultimo;
+    private long ultimo, luzDesde;
     private final float d;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), brilho = new Paint(Paint.ANTI_ALIAS_FLAG),
         txt = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -77,7 +77,7 @@ final class GiroView extends View {
         ultimo = agora;
         float alvo = giro.rpm;
         agulha += (alvo - agulha) * (1f - (float) Math.exp(-dt / 0.35f));
-        boolean anima = Math.abs(alvo - agulha) > 5 || giro.luz;
+        boolean anima = Math.abs(alvo - agulha) > 5 || (giro.luz && (luzDesde == 0 || agora - luzDesde < 720));
 
         float w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
@@ -163,7 +163,12 @@ final class GiroView extends View {
         c.drawText(m, cx, cy + rb * 0.44f, txt);
 
         // velocidad y luz de cambio
-        boolean pisca = giro.luz && (agora / 220) % 2 == 0;
+        // luz de cambio: dos pulsos al encenderse y después fija (sin parpadear todo el tiempo)
+        if (giro.luz && luzDesde == 0) luzDesde = agora;
+        if (!giro.luz) luzDesde = 0;
+        long dl = agora - luzDesde;
+        boolean pulsando = giro.luz && dl < 720;
+        boolean pisca = giro.luz && (!pulsando || (dl / 180) % 2 == 0);
         String vel = ok ? String.valueOf(Math.round(mostrada < 2 ? 0 : mostrada)) : "--";
         if (largo) {
             float x0 = cx + diam / 2 + 6 * d, cw = w - x0 - 4 * d, mx = x0 + cw / 2;
