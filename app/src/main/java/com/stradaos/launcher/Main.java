@@ -3475,8 +3475,28 @@ public class Main extends Activity {
     private View mapaCard;
     private TextView mapaFullBtn;
 
+    private final ArrayList<View> mapaEscondidas = new ArrayList<View>();
+
+    private void esconderNoMapa(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v == liveMap || v instanceof MapView || v == mapTagBox || v == navHud || v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof ViewGroup && contem((ViewGroup) v, liveMap)) { esconderNoMapa((ViewGroup) v); continue; }
+            v.setVisibility(View.INVISIBLE);
+            mapaEscondidas.add(v);
+        }
+    }
+
+    private static boolean contem(ViewGroup g, View alvo) {
+        if (alvo == null) return false;
+        for (android.view.ViewParent p = alvo.getParent(); p != null; p = p.getParent()) if (p == g) return true;
+        return false;
+    }
+
     private void mapaCheio(boolean on) {
         if (mapaFull != null) {
+            for (View v : mapaEscondidas) v.setVisibility(View.VISIBLE);
+            mapaEscondidas.clear();
             mapaFull.removeView(mapaCard);
             root.removeView(mapaFull);
             mapaFull = null;
@@ -3496,6 +3516,8 @@ public class Main extends Activity {
             mapaFull.addView(card, new FrameLayout.LayoutParams(-1, -1));
             root.addView(mapaFull, new FrameLayout.LayoutParams(-1, -1));
             if (SDK >= 21) mapaFull.setElevation(60 * s);
+            // em tela cheia fica só o mapa e os botões de cima (o quadro do Android Auto e do clima sai)
+            if (card instanceof ViewGroup) esconderNoMapa((ViewGroup) card);
         }
         if (mapaFullBtn != null) mapaFullBtn.setText(I18n.t(mapaFull != null ? "✕  Cerrar" : "Pantalla completa"));
         if (liveMap != null) { liveMap.requestLayout(); liveMap.invalidate(); }
