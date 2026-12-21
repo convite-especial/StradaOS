@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="map_provider" value="1" />
+    <string name="city_key">-25.43,-49.27</string>
+    <boolean name="corsario_foto_auto" value="true" />
+    <boolean name="setup_done" value="true" />
+    <string name="dock_mode">compact</string>
+    <long name="try_conf_at" value="1797889523727" />
+    <boolean name="theme_last_dark" value="true" />
+    <string name="app_used">com.android.calendar&#9;1797889558153&#10;com.android.camera2&#9;1797889577262</string>
+    <long name="first_use" value="1797889527788" />
+    <boolean name="cover_online" value="true" />
+    <string name="speed_unit">kmh</string>
+    <long name="posto_p_t" value="1797889527316" />
+    <boolean name="try_on" value="false" />
+    <string name="city_name">Curitiba</string>
+    <long name="posto_p_lat" value="-4595521361343982628" />
+    <float name="sun_lon" value="-49.2733" />
+    <string name="nav_app">internal</string>
+    <boolean name="corsario_visual_v1" value="true" />
+    <string name="lang">pt</string>
+    <int name="corsario_foto_v" value="4" />
+    <boolean name="corsario_nav_v1" value="true" />
+    <float name="sun_lat" value="-25.428398" />
+    <boolean name="corsario_capa_v1" value="true" />
+    <string name="try_api">https://stradaos-pruebas.stradaoslauncher.workers.dev</string>
+    <float name="last_lon" value="-49.2733" />
+    <string name="clock">24</string>
+    <string name="conn_buttons">aa</string>
+    <boolean name="layout_mig_222" value="true" />
+    <int name="opens" value="5" />
+    <boolean name="home_never" value="true" />
+    <float name="last_lat" value="-25.428398" />
+    <int name="try_min" value="30" />
+    <long name="posto_p_lon" value="-4591240619294860313" />
+</map>
